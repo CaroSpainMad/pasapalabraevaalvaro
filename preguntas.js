@@ -13,7 +13,7 @@
   "Mis preguntas" dentro de la app.
 */
 /* Sube este número cada vez que añadas o cambies preguntas: así los dispositivos saben que hay banco nuevo. */
-const BANCO_VERSION = 2;
+const BANCO_VERSION = 3;
 
 const BANCO = [
   // ---------- A ----------
@@ -243,5 +243,29 @@ const BANCO = [
   { l: "Y", t: "e", n: 1, q: "Dinosaurio verde que come con su larga lengua y acompaña a Mario.", a: "Yoshi" },
   { l: "Y", t: "e", n: 2, q: "Maestro jedi pequeño, verde y de orejas largas, de La guerra de las galaxias.", a: "Yoda", alt: ["maestro yoda"] },
   { l: "Z", t: "e", n: 1, q: "Princesa de Hyrule en una saga de Nintendo cuyo héroe, Link, la rescata una y otra vez.", a: "Zelda", alt: ["princesa zelda"] },
-  { l: "Z", t: "e", n: 2, q: "Película de Disney con una coneja policía y un astuto estafador en una ciudad habitada solo por animales.", a: "Zootrópolis", alt: ["zootropolis", "zootopia"] }
+  { l: "Z", t: "e", n: 2, q: "Película de Disney con una coneja policía y un astuto estafador en una ciudad habitada solo por animales.", a: "Zootrópolis", alt: ["zootropolis", "zootopia"] },
+
+  // =====================================================================
+  // PAQUETE 3 · «¿Quién canta esta canción?» (éxitos actuales 2025-2026)
+  // =====================================================================
+  { l: "A", t: "e", n: 1, q: "¿Quién canta «Superestrella», uno de los éxitos de 2026 en España? Es una cantante de Barcelona, antigua concursante de «Operación Triunfo».", a: "Aitana" },
+  { l: "A", t: "e", n: 2, q: "¿Quién canta «Yes, And?», la artista estadounidense de coleta alta que protagonizó «Wicked» como la bruja buena?", a: "Ariana Grande", alt: ["ariana", "grande"] },
+  { l: "B", t: "e", n: 1, q: "¿Qué grupo surcoreano de siete miembros canta «Swim», el sencillo con el que volvió en 2026 tras casi cuatro años sin publicar?", a: "BTS", alt: ["bts army", "bangtan", "bangtan boys"] },
+  { l: "B", t: "e", n: 2, q: "¿Quién canta «Birds of a Feather»? Cantante estadounidense de voz susurrada que ganó un Óscar por una canción de Barbie.", a: "Billie Eilish", alt: ["billie", "eilish"] },
+  { l: "C", t: "e", n: 2, q: "¿Quién canta «Good Luck, Babe!»? Cantante estadounidense famosa por sus maquillajes y disfraces extravagantes en directo.", a: "Chappell Roan", alt: ["chapel roan", "chappel roan", "chappell"] },
+  { l: "D", t: "e", n: 1, q: "¿Quién canta «Dance the Night», la canción de la película de la muñeca más famosa del cine? Es una cantante británica de origen albanés.", a: "Dua Lipa", alt: ["dua", "lipa"] },
+  { l: "E", t: "e", n: 1, q: "¿Quién canta «Azizam», palabra persa que significa «mi querido»? Es un cantante pelirrojo británico que toca con pedal de loops.", a: "Ed Sheeran", alt: ["sheeran", "ed"] },
+  { l: "F", t: "e", n: 2, q: "¿Quién canta «Feliz cumpleaños Ferxxo»? Cantante colombiano de Medellín que se hace llamar con ese apodo.", a: "Feid", alt: ["ferxxo", "feid ferxxo"] },
+  { l: "H", t: "e", n: 1, q: "¿Qué grupo ficticio canta «Golden» en la película de Netflix sobre cazadoras de demonios que son estrellas del pop coreano?", a: "HUNTR/X", alt: ["huntrx", "huntr x", "huntr/x", "hunter x", "hunters", "huntr", "huntrix"] },
+  { l: "I", t: "e", n: 2, q: "¿Quién canta «Si no estás»? Cantante de Málaga que se hizo famoso con esta canción en 2023.", a: "Iñigo Quintero", alt: ["iñigo", "íñigo quintero", "inigo quintero", "quintero"] },
+  { l: "L", t: "e", n: 1, q: "¿Quién canta «Die With a Smile» junto a Bruno Mars? Cantante estadounidense de peinados y looks extravagantes.", a: "Lady Gaga", alt: ["gaga", "la gaga"] },
+  { l: "L", t: "e", n: 2, q: "¿Quién canta «pa ti toa» junto a Ana Mena? Cantante y bailarina madrileña, famosa por su melena rosa.", a: "Lola Índigo", alt: ["lola indigo", "indigo", "lola"] },
+  { l: "M", t: "e", n: 1, q: "¿Quién canta «Billie Jean»? El «rey del pop», famoso por el moonwalk y por llevar un guante brillante.", a: "Michael Jackson", alt: ["jackson", "michael", "mj"] },
+  { l: "M", t: "e", n: 2, q: "¿Quién canta «La Bachata»? Cantante colombiano de Pereira, con muchos éxitos en las listas.", a: "Manuel Turizo", alt: ["turizo", "manuel"] },
+  { l: "O", t: "e", n: 1, q: "¿Quién canta «the cure»? Cantante estadounidense de pop-rock que se hizo famosa con «drivers license» y «vampire».", a: "Olivia Rodrigo", alt: ["olivia", "rodrigo"] },
+  { l: "Q", t: "e", n: 1, q: "¿Quién canta «La Graciosa» junto a Elvis Crespo, la canción más escuchada del estío de 2026 en España? Es un cantante canario.", a: "Quevedo" },
+  { l: "R", t: "e", n: 2, q: "¿Quién canta «APT.» junto a Bruno Mars? Cantante neozelandesa-coreana, miembro de un famoso grupo femenino de cuatro integrantes.", a: "Rosé", alt: ["rose", "rosé de blackpink", "rose blackpink", "park chaeyoung"] },
+  { l: "S", t: "e", n: 1, q: "¿Quién canta «Espresso»? Cantante estadounidense rubia, con flequillo, famosa por su gira «Short n' Sweet».", a: "Sabrina Carpenter", alt: ["sabrina", "carpenter"] },
+  { l: "S", t: "e", n: 2, q: "¿Quién canta «Back to Friends»? Joven cantante estadounidense de pop-rock que se hizo viral en 2025.", a: "Sombr", alt: ["sombre"] },
+  { l: "T", t: "e", n: 2, q: "¿Quién canta «Blinding Lights»? Cantante canadiense que actuó en la Super Bowl y es muy famoso por sus canciones de sintetizador de los 80.", a: "The Weeknd", alt: ["weeknd", "the weekend", "weekend", "abel tesfaye"] }
 ];
