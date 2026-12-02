@@ -333,14 +333,32 @@
         <section class="card text">
           <p>🎯 Cada jugador tiene su <b>rosco de 25 letras</b> y su <b>propio reloj</b>, que solo corre mientras juega.</p>
           <p>🗣️ Se lee una definición. Escribe la palabra que <b>empieza por</b> esa letra (o la que la <b>contiene</b>, cuando lo diga). No hace falta poner tildes.</p>
-          <p>✅ Si aciertas, la letra se pone <b style="color:var(--green)">verde</b>. ❌ Si fallas, se pone <b style="color:var(--red)">roja</b> y no se puede repetir; sigues jugando tú.</p>
+          <p>✅ Si aciertas, la letra se pone <b style="color:var(--green)">verde</b>. ❌ Si fallas, se pone <b style="color:var(--red)">roja</b>, no se puede repetir y <b>el turno pasa al otro jugador</b>.</p>
           <p>⏭️ ¿No lo sabes? Pulsa <b>PASAPALABRA</b> (o escribe «pasapalabra»): la letra queda para más tarde y <b>el turno pasa al otro jugador, que continúa donde lo dejó</b>.</p>
           <p>⏱️ Si a uno se le acaba el tiempo o completa su rosco, el otro sigue solo hasta terminar el suyo.</p>
           <p>🏆 Gana quien tenga <b>más aciertos</b>. Si empatan, gana quien tenga menos fallos.</p>
           <p>🔄 En la pantalla de inicio, <b>Actualizar preguntas</b> descarga las preguntas nuevas cuando se hayan añadido (hace falta internet).</p>
           <p>✏️ En <b>Mis preguntas</b> podéis inventar vuestras propias definiciones: aparecerán en el rosco con preferencia.</p>
-          ${isIOS && !isStandalone ? '<p>📲 En iPhone o iPad: <b>Compartir → Añadir a pantalla de inicio</b> para instalarla.</p>' : ''}
-          ${!isIOS && !isStandalone ? '<p>📲 En Android: menú del navegador → <b>Instalar aplicación</b>.</p>' : ''}
+        </section>
+        <section class="card text">
+          <p>📲 <b>Instalarla como una app</b>${isStandalone ? ' (¡ya la tenéis instalada!)' : ''}: así se abre a pantalla completa y funciona también sin internet.</p>
+          <details ${isIOS ? 'open' : ''}><summary><b>🍎 iPhone o iPad</b> (hay que usar <b>Safari</b>)</summary>
+            <ol>
+              <li>Abre la dirección de la app en <b>Safari</b> (el navegador azul con la brújula).</li>
+              <li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba (abajo en el iPhone, arriba en el iPad).</li>
+              <li>Desliza hacia abajo en el menú y toca <b>Añadir a pantalla de inicio</b>.</li>
+              <li>Toca <b>Añadir</b> (arriba a la derecha). Aparecerá el icono en tu pantalla de inicio.</li>
+            </ol>
+          </details>
+          <details ${!isIOS ? 'open' : ''}><summary><b>🤖 Android</b> (con <b>Chrome</b>)</summary>
+            <ol>
+              <li>Abre la dirección de la app en <b>Chrome</b>.</li>
+              <li>Toca los <b>tres puntos ⋮</b> de arriba a la derecha.</li>
+              <li>Elige <b>Instalar aplicación</b> (en algunos móviles pone <b>Añadir a pantalla de inicio</b>).</li>
+              <li>Confirma con <b>Instalar</b>. El icono aparecerá en tu pantalla de inicio y en el cajón de aplicaciones.</li>
+            </ol>
+          </details>
+          <p class="hint">Si no ves la opción, recarga la página y espera unos segundos; en el ordenador, Chrome y Edge muestran un icono de instalar en la barra de direcciones.</p>
         </section>
         <button class="btn primary" data-act="home">¡Entendido!</button>
       </main>`);
@@ -616,7 +634,14 @@
       card.className = 'qcard bad';
       document.getElementById('qtag').textContent = 'Era… 😅';
       document.getElementById('qtext').textContent = it.q.a;
-      later(() => { if (!T) return; clockResume(); nextLetter(); }, 2300);
+      later(() => {
+        if (!T) return;
+        clockResume();
+        const quedan = T.R.some(x => x.st === 'pend' || x.st === 'pass');
+        // al fallar, el turno pasa al otro jugador (si el otro aún juega y quedan letras)
+        if (quedan && !G.pl[1 - T.p].done) return endSegment('fail');
+        nextLetter();
+      }, 2300);
     }
   }
 
@@ -653,9 +678,9 @@
     S.idx = T.idx;
     S.left = reason === 'time' ? 0 : Math.max(0, (T.endAt - performance.now()) / 1000);
     T = null;
-    if (reason === 'pass') {
+    if (reason === 'pass' || reason === 'fail') {
       G.active = o;
-      return renderRelay(nameOf(p) + ' dice «pasapalabra»');
+      return renderRelay(reason === 'fail' ? nameOf(p) + ' ha fallado' : nameOf(p) + ' dice «pasapalabra»');
     }
     S.done = true; S.reason = reason;
     const perfect = S.R.every(x => x.st === 'ok');
@@ -680,14 +705,14 @@
     if (win >= 0) { wins[nameOf(win)] = (wins[nameOf(win)] || 0) + 1; store.set('wins', wins); }
     const col = p => {
       const r = resumen(p);
-      const det = G.pl[p].R.map(x => `<li class="${x.st}"><b>${x.L}</b> ${x.st === 'ok' ? '✅' : x.st === 'ko' ? '❌' : '⏳'} <span>${esc(x.q.a)}</span></li>`).join('');
+      const det = G.pl[p].R.map(x => `<li class="${x.st}"><b>${x.L}</b><span class="ra">${x.st === 'ok' ? '✅' : x.st === 'ko' ? '❌' : '⏳'} ${esc(x.q.a)}</span><small class="rq">${esc(x.q.q)}</small></li>`).join('');
       return `
         <section class="res ${win === p ? 'winner' : ''}">
           ${win === p ? '<div class="crown">👑</div>' : ''}
           <h3>${esc(nameOf(p))}</h3>
           <div class="big-n">${r.ok}</div><div class="lab">aciertos</div>
           <div class="sub">❌ ${r.ko} fallos${r.rest ? ' · ⏳ ' + r.rest : ''}${r.left ? ' · ⏱️ ' + fmt(r.left) : ''}</div>
-          <details><summary>Ver respuestas</summary><ul class="det">${det}</ul></details>
+          <details><summary>Ver preguntas y respuestas</summary><ul class="det">${det}</ul></details>
         </section>`;
     };
     setScreen('final', `
