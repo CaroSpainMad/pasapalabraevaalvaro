@@ -13,7 +13,7 @@
   "Mis preguntas" dentro de la app.
 */
 /* Sube este número cada vez que añadas o cambies preguntas: así los dispositivos saben que hay banco nuevo. */
-const BANCO_VERSION = 1;
+const BANCO_VERSION = 2;
 
 const BANCO = [
   // ---------- A ----------
@@ -189,5 +189,59 @@ const BANCO = [
   { l: "Z", t: "e", n: 1, q: "Animal de cola larga y espesa, de pelo rojizo, que en los cuentos siempre es muy astuto.", a: "zorro", alt: ["zorra"] },
   { l: "Z", t: "e", n: 1, q: "Líquido que se obtiene al exprimir naranjas u otras frutas.", a: "zumo", alt: ["jugo"] },
   { l: "Z", t: "e", n: 2, q: "Exfutbolista francés, campeón del mundo en 1998, que luego entrenó a un gran club blanco de la capital.", a: "Zidane", alt: ["zinedine zidane", "zizou"] },
-  { l: "Z", t: "e", n: 2, q: "Ciudad a orillas del río Ebro, capital de Aragón y famosa por la Basílica del Pilar.", a: "Zaragoza" }
+  { l: "Z", t: "e", n: 2, q: "Ciudad a orillas del río Ebro, capital de Aragón y famosa por la Basílica del Pilar.", a: "Zaragoza" },
+
+  // =====================================================================
+  // PAQUETE 2 · cine, series, música y videojuegos (2 por letra)
+  // =====================================================================
+  { l: "A", t: "e", n: 1, q: "Película de Disney con un joven de Agrabah, una lámpara mágica, un genio azul y una alfombra voladora.", a: "Aladdín", alt: ["aladdin", "aladin", "aladino"] },
+  { l: "A", t: "e", n: 2, q: "Película de James Cameron con unos seres azules llamados na'vi que viven en el planeta Pandora.", a: "Avatar" },
+  { l: "B", t: "e", n: 1, q: "Personaje amarillo y cuadrado de dibujos animados que vive en una piña bajo el mar, en Fondo de Bikini.", a: "Bob Esponja", alt: ["bob", "bobesponja"] },
+  { l: "B", t: "e", n: 2, q: "Cantante puertorriqueño de reguetón y trap que lleva en su nombre artístico el de un conejo.", a: "Bad Bunny", alt: ["badbunny"] },
+  { l: "C", t: "e", n: 1, q: "Monstruo verde de un videojuego de bloques que se acerca sin hacer ruido y explota.", a: "Creeper", alt: ["crepper"] },
+  { l: "C", t: "e", n: 2, q: "Película de Pixar sobre un niño mexicano, Miguel, que llega al mundo de los muertos durante el Día de Muertos.", a: "Coco" },
+  { l: "D", t: "e", n: 1, q: "Serie de anime en la que Goku busca siete esferas mágicas para pedir un deseo.", a: "Dragon Ball", alt: ["dragonball", "dragon ball z", "bola de dragon", "bolas de dragon", "dragonball z"] },
+  { l: "D", t: "e", n: 2, q: "Pez azul con muy mala memoria que ayuda a un pez payaso a encontrar a su padre en una película de Pixar.", a: "Dory" },
+  { l: "E", t: "e", n: 1, q: "Reina de Arendelle que congela todo lo que toca, hermana de Anna, en una película de Disney.", a: "Elsa" },
+  { l: "E", t: "e", n: 2, q: "Película de Disney sobre la familia Madrigal, en Colombia, donde cada miembro tiene un don mágico menos Mirabel.", a: "Encanto" },
+  { l: "F", t: "e", n: 1, q: "Película de Disney de 2013 sobre dos hermanas de un reino helado, con un reno llamado Sven y un amigo llamado Olaf.", a: "Frozen", alt: ["frozen el reino del hielo", "el reino del hielo"] },
+  { l: "F", t: "e", n: 2, q: "Piloto asturiano de Fórmula 1 que fue campeón del mundo en 2005 y en 2006.", a: "Fernando Alonso", alt: ["alonso", "nano alonso", "fernando"] },
+  { l: "G", t: "e", n: 1, q: "Instrumento de seis cuerdas que se toca rasgueando o punteando, muy típico del flamenco.", a: "guitarra", alt: ["guitarra española", "guitarra clasica", "guitarra electrica"] },
+  { l: "G", t: "e", n: 2, q: "Villano de dibujos animados de acento raro, padre adoptivo de tres niñas y jefe de unos ayudantes amarillos.", a: "Gru", alt: ["felonius gru"] },
+  { l: "H", t: "e", n: 1, q: "Joven mago con una cicatriz en forma de rayo que estudia en el colegio de magia de Hogwarts.", a: "Harry Potter", alt: ["harry", "potter"] },
+  { l: "H", t: "e", n: 2, q: "Superhéroe de Marvel de piel verde y fuerza enorme que se transforma cuando se enfada.", a: "Hulk", alt: ["el increible hulk"] },
+  { l: "I", t: "e", n: 1, q: "Superhéroe de Marvel con armadura roja y dorada, que es el millonario Tony Stark.", a: "Iron Man", alt: ["ironman", "hombre de hierro"] },
+  { l: "I", t: "e", n: 2, q: "Streamer vasco que organiza La Velada, un gran evento de boxeo entre creadores de contenido.", a: "Ibai", alt: ["ibai llanos"] },
+  { l: "J", t: "e", n: 1, q: "Película en la que un parque de atracciones tiene dinosaurios creados en un laboratorio.", a: "Jurassic Park", alt: ["jurassic world", "parque jurasico", "jurassic", "jurasico park"] },
+  { l: "J", t: "e", n: 2, q: "Pirata de «Piratas del Caribe» con sombrero y andar tambaleante, interpretado por Johnny Depp.", a: "Jack Sparrow", alt: ["capitan jack sparrow", "jack", "sparrow"] },
+  { l: "L", t: "e", n: 1, q: "Juguete danés de piezas de plástico que se encajan para construir, con sus propias películas y videojuegos.", a: "Lego" },
+  { l: "L", t: "e", n: 2, q: "Centrocampista croata, Balón de Oro en 2018, que jugó muchos años en el equipo blanco de la capital.", a: "Luka Modrić", alt: ["modric", "luka modric", "luka"] },
+  { l: "M", t: "e", n: 1, q: "Videojuego de bloques en el que se pica, se construye y hay que sobrevivir a los monstruos de noche.", a: "Minecraft", alt: ["mine craft"] },
+  { l: "M", t: "e", n: 2, q: "Delantero argentino que fue campeón del mundo con su selección en 2022.", a: "Messi", alt: ["lionel messi", "leo messi", "lionel"] },
+  { l: "N", t: "e", n: 1, q: "Pececillo payaso de Pixar que se pierde lejos de casa y cuyo padre cruza el océano para encontrarlo.", a: "Nemo", alt: ["buscando a nemo"] },
+  { l: "N", t: "e", n: 2, q: "Ninja de anime, rubio y con marcas en las mejillas, que sueña con llegar a ser Hokage.", a: "Naruto", alt: ["naruto uzumaki"] },
+  { l: "Ñ", t: "c", n: 1, q: "Monstruo de un videojuego de bloques, de ocho patas y ojos rojos, que trepa por las paredes.", a: "araña", alt: ["arana"] },
+  { l: "Ñ", t: "c", n: 2, q: "Juguete con forma de persona, como Woody y Buzz en una famosa película de Pixar.", a: "muñeco", alt: ["muneco", "muñeca", "muneca"] },
+  { l: "O", t: "e", n: 1, q: "Robot gigante, líder de los Autobots en Transformers, que se convierte en camión.", a: "Optimus Prime", alt: ["optimus"] },
+  { l: "O", t: "e", n: 2, q: "Instrumento de viento de forma ovalada y varios agujeros que toca Link en un famoso videojuego de Nintendo.", a: "ocarina" },
+  { l: "P", t: "e", n: 1, q: "Ratoncito amarillo eléctrico, de mejillas rojas, mascota de Ash en una saga de criaturas de bolsillo.", a: "Pikachu" },
+  { l: "P", t: "e", n: 2, q: "Joven semidiós hijo de Poseidón, protagonista de libros y series sobre los dioses griegos.", a: "Percy Jackson", alt: ["percy"] },
+  { l: "Q", t: "e", n: 1, q: "Deporte de magos que se juega volando en escobas, con una bola dorada con alas llamada snitch.", a: "Quidditch", alt: ["quiddich", "quidich"] },
+  { l: "Q", t: "e", n: 2, q: "Banda británica de rock cuyo cantante, Freddie Mercury, lucía un gran bigote.", a: "Queen" },
+  { l: "R", t: "e", n: 1, q: "Plataforma de videojuegos donde cada jugador crea y comparte sus propios mundos con avatares de bloques.", a: "Roblox" },
+  { l: "R", t: "e", n: 2, q: "Cantante catalana de flamenco y pop urbano, autora del álbum «Motomami».", a: "Rosalía", alt: ["rosalia"] },
+  { l: "S", t: "e", n: 1, q: "Ogro verde de pantano que vive con un burro parlanchín y se enamora de Fiona.", a: "Shrek" },
+  { l: "S", t: "e", n: 2, q: "Cantante colombiana nacida en Barranquilla, famosa por la canción «Hips Don't Lie».", a: "Shakira" },
+  { l: "T", t: "e", n: 1, q: "Película de Pixar en la que los juguetes cobran vida cuando nadie los mira, con un vaquero y un astronauta.", a: "Toy Story", alt: ["toystory"] },
+  { l: "T", t: "e", n: 2, q: "Cantante estadounidense de la gira Eras Tour, con millones de fans que intercambian pulseras de la amistad.", a: "Taylor Swift", alt: ["swift", "taylor"] },
+  { l: "U", t: "e", n: 1, q: "Película de Pixar en la que un anciano ata miles de globos a su casa para viajar a Sudamérica.", a: "Up" },
+  { l: "U", t: "e", n: 2, q: "Instrumento de cuerda pequeño, de cuatro cuerdas, típico de Hawái.", a: "ukelele", alt: ["ukulele"] },
+  { l: "V", t: "e", n: 1, q: "Princesa polinesia de Disney que navega por el océano con el semidiós Maui para salvar a su pueblo.", a: "Vaiana", alt: ["moana"] },
+  { l: "V", t: "e", n: 2, q: "Extremo brasileño del equipo blanco de la capital, autor del tanto en la final europea de 2022 contra el Liverpool.", a: "Vinícius", alt: ["vinicius", "vini", "vinicius junior", "vinicius jr", "vini jr"] },
+  { l: "X", t: "e", n: 1, q: "Consola de videojuegos de Microsoft con un logo verde.", a: "Xbox", alt: ["x box"] },
+  { l: "X", t: "e", n: 2, q: "Equipo de mutantes de Marvel con Lobezno y el profesor Charles Xavier.", a: "X-Men", alt: ["xmen", "x men", "los x-men"] },
+  { l: "Y", t: "e", n: 1, q: "Dinosaurio verde que come con su larga lengua y acompaña a Mario.", a: "Yoshi" },
+  { l: "Y", t: "e", n: 2, q: "Maestro jedi pequeño, verde y de orejas largas, de La guerra de las galaxias.", a: "Yoda", alt: ["maestro yoda"] },
+  { l: "Z", t: "e", n: 1, q: "Princesa de Hyrule en una saga de Nintendo cuyo héroe, Link, la rescata una y otra vez.", a: "Zelda", alt: ["princesa zelda"] },
+  { l: "Z", t: "e", n: 2, q: "Película de Disney con una coneja policía y un astuto estafador en una ciudad habitada solo por animales.", a: "Zootrópolis", alt: ["zootropolis", "zootopia"] }
 ];
