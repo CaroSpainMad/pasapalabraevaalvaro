@@ -42,7 +42,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // minúsculas, sin tildes (pero conservando la ñ), solo letras/números/espacios
   const fold = s => String(s == null ? '' : s).toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\u0001/g, 'ñ').replace(/[^a-zñ0-9]+/g, ' ').trim();
-  const key = s => fold(s).replace(/^(el|la|los|las|un|una)\s+/, '').replace(/\s+/g, '');
+  const key = s => fold(s).replace(/^(el|la|los|las|un|una|le|les|l|des|une|the|an|a)\s+/, '').replace(/\s+/g, '');
   const fmt = sec => { sec = Math.max(0, Math.ceil(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); };
 
   function lev(a, b) {
@@ -105,6 +105,21 @@
       }
       if (!changed) break;
     }
+    // tope por tipo (traducción y cálculo) para que el rosco siga siendo variado
+    const TOPES = { idioma: 6, calculo: 4 };
+    const tipo = q => !/^b/.test(q.id) ? null : (q.q.startsWith('Del ') ? 'idioma' : ((q.alt || []).some(t => /^\d+$/.test(t)) ? 'calculo' : null));
+    for (const t of Object.keys(TOPES)) {
+      for (let guard = 0; guard < 30; guard++) {
+        const idx = picks.map((q, i) => (tipo(q) === t ? i : -1)).filter(i => i >= 0);
+        if (idx.length <= TOPES[t]) break;
+        let cambiado = false;
+        for (const i of idx.sort(() => Math.random() - 0.5)) {
+          const alt = cands[i].filter(x => !tipo(x.q) && !picks.some((p, j) => j !== i && conflict(x.q, p)));
+          if (alt.length) { picks[i] = pickOne(alt); cambiado = true; break; }
+        }
+        if (!cambiado) break;
+      }
+    }
     picks.forEach(q => { seen[q.id] = true; });
     store.set('seen', seen);
     return picks.map((q, i) => ({ L: LETRAS[i], q, st: 'pend' }));
@@ -150,14 +165,26 @@
     } catch (e) { voz = null; }
   }
   try { if (window.speechSynthesis) { elegirVoz(); speechSynthesis.addEventListener('voiceschanged', elegirVoz); } } catch (e) { /* nada */ }
+  function vozDe(idioma) {
+    try { return speechSynthesis.getVoices().find(v => new RegExp('^' + idioma, 'i').test(v.lang)) || null; } catch (e) { return null; }
+  }
   function speak(text, force) {
     if (!window.speechSynthesis || (!cfg.voice && !force)) return;
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = voz ? voz.lang : 'es-ES'; if (voz) u.voice = voz;
-      u.rate = 0.95; u.pitch = 1.05;
-      speechSynthesis.speak(u);
+      // preguntas de traducción: la palabra extranjera se lee con la voz de su idioma
+      const m = text.match(/^([\s\S]*Del (inglés|francés) al castellano: )«([^»]+)»([\s\S]*)$/);
+      const partes = m
+        ? [[m[1], null], [m[3], m[2] === 'inglés' ? 'en' : 'fr'], [m[4], null]]
+        : [[text, null]];
+      partes.forEach(([t, idioma]) => {
+        if (!t || !t.trim()) return;
+        const u = new SpeechSynthesisUtterance(t);
+        const v = idioma ? vozDe(idioma) : voz;
+        u.lang = v ? v.lang : (idioma === 'en' ? 'en-GB' : idioma === 'fr' ? 'fr-FR' : 'es-ES'); if (v) u.voice = v;
+        u.rate = 0.95; u.pitch = 1.05;
+        speechSynthesis.speak(u);
+      });
     } catch (e) { /* nada */ }
   }
   const stopSpeech = () => { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { /* nada */ } };
