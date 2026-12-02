@@ -13,7 +13,7 @@
   "Mis preguntas" dentro de la app.
 */
 /* Sube este número cada vez que añadas o cambies preguntas: así los dispositivos saben que hay banco nuevo. */
-const BANCO_VERSION = 3;
+const BANCO_VERSION = 4;
 
 const BANCO = [
   // ---------- A ----------
@@ -130,7 +130,7 @@ const BANCO = [
 
   // ---------- Q ----------
   { l: "Q", t: "e", n: 1, q: "Alimento hecho con leche cuajada; hay manchego, de bola, en lonchas...", a: "queso" },
-  { l: "Q", t: "e", n: 1, q: "Cantidad que va justo después del catorce.", a: "quince", alt: ["15"] },
+  { l: "Q", t: "e", n: 1, q: "Cantidad que va justo después del 14.", a: "quince", alt: ["15"] },
   { l: "Q", t: "e", n: 1, q: "Pequeña tienda en la calle donde se venden revistas, chucherías y periódicos.", a: "quiosco", alt: ["kiosco", "kiosko"] },
   { l: "Q", t: "e", n: 2, q: "Ciencia que estudia la composición de las sustancias y cómo reaccionan entre sí.", a: "química", alt: ["quimica"] },
   { l: "Q", t: "e", n: 2, q: "Sala de un centro sanitario donde se realizan las operaciones.", a: "quirófano", alt: ["quirofano"] },
@@ -267,5 +267,60 @@ const BANCO = [
   { l: "R", t: "e", n: 2, q: "¿Quién canta «APT.» junto a Bruno Mars? Cantante neozelandesa-coreana, miembro de un famoso grupo femenino de cuatro integrantes.", a: "Rosé", alt: ["rose", "rosé de blackpink", "rose blackpink", "park chaeyoung"] },
   { l: "S", t: "e", n: 1, q: "¿Quién canta «Espresso»? Cantante estadounidense rubia, con flequillo, famosa por su gira «Short n' Sweet».", a: "Sabrina Carpenter", alt: ["sabrina", "carpenter"] },
   { l: "S", t: "e", n: 2, q: "¿Quién canta «Back to Friends»? Joven cantante estadounidense de pop-rock que se hizo viral en 2025.", a: "Sombr", alt: ["sombre"] },
-  { l: "T", t: "e", n: 2, q: "¿Quién canta «Blinding Lights»? Cantante canadiense que actuó en la Super Bowl y es muy famoso por sus canciones de sintetizador de los 80.", a: "The Weeknd", alt: ["weeknd", "the weekend", "weekend", "abel tesfaye"] }
+  { l: "T", t: "e", n: 2, q: "¿Quién canta «Blinding Lights»? Cantante canadiense que actuó en la Super Bowl y es muy famoso por sus canciones de sintetizador de los 80.", a: "The Weeknd", alt: ["weeknd", "the weekend", "weekend", "abel tesfaye"] },
+
+  // =====================================================================
+  // PAQUETE 4 · Cálculo mental (suma, resta, multiplicación y división)
+  // La respuesta se escribe con letras ("cuarenta y dos") o con cifras ("42").
+  // =====================================================================
+  { l: "C", t: "e", n: 1, q: "¿Cuánto es 28 dividido entre 7?", a: "cuatro", alt: ["4"] },
+  { l: "C", t: "e", n: 1, q: "Un delantero marca 5 goles por partido durante 8 partidos. ¿Cuántos goles marca en total?", a: "cuarenta", alt: ["40"] },
+  { l: "C", t: "e", n: 1, q: "¿Cuánto es 6 multiplicado por 8?", a: "cuarenta y ocho", alt: ["48"] },
+  { l: "C", t: "e", n: 1, q: "¿Cuánto es 4 multiplicado por 25?", a: "cien", alt: ["100"] },
+  { l: "C", t: "e", n: 2, q: "¿Cuánto es 15 multiplicado por 8?", a: "ciento veinte", alt: ["120"] },
+  { l: "C", t: "e", n: 2, q: "Un club deportivo tiene 6 grupos de 25 niños. ¿Cuántos niños hay en total?", a: "ciento cincuenta", alt: ["150"] },
+  { l: "D", t: "e", n: 1, q: "¿Cuánto es 18 dividido entre 9?", a: "dos", alt: ["2"] },
+  { l: "D", t: "e", n: 1, q: "¿Cuánto es 5 más 7?", a: "doce", alt: ["12"] },
+  { l: "D", t: "e", n: 1, q: "¿Cuánto es 3 multiplicado por 6?", a: "dieciocho", alt: ["18"] },
+  { l: "D", t: "e", n: 2, q: "En una tienda hay 40 cajas con 5 balones en cada una. ¿Cuántos balones hay en total?", a: "doscientos", alt: ["200"] },
+  { l: "O", t: "e", n: 1, q: "¿Cuánto es 72 dividido entre 9?", a: "ocho", alt: ["8"] },
+  { l: "O", t: "e", n: 1, q: "Tenías 20 euros y gastas 9 en un helado. ¿Cuántos euros te quedan?", a: "once", alt: ["11"] },
+  { l: "O", t: "e", n: 2, q: "¿Cuánto es 16 multiplicado por 5?", a: "ochenta", alt: ["80"] },
+  { l: "O", t: "e", n: 2, q: "¿Cuánto es 40 multiplicado por 20?", a: "ochocientos", alt: ["800"] },
+  { l: "S", t: "e", n: 1, q: "¿Cuánto es 54 dividido entre 9?", a: "seis", alt: ["6"] },
+  { l: "S", t: "e", n: 1, q: "¿Cuánto es 35 dividido entre 5?", a: "siete", alt: ["7"] },
+  { l: "S", t: "e", n: 2, q: "Una skin cuesta 700 pavos y tienes 630. ¿Cuántos pavos te faltan?", a: "setenta", alt: ["70"] },
+  { l: "S", t: "e", n: 1, q: "Un partido dura 90 minutos y ya han pasado 30. ¿Cuántos minutos faltan?", a: "sesenta", alt: ["60"] },
+  { l: "S", t: "e", n: 2, q: "¿Cuánto es 24 multiplicado por 25?", a: "seiscientos", alt: ["600"] },
+  { l: "T", t: "e", n: 1, q: "¿Cuánto es 12 menos 9?", a: "tres", alt: ["3"] },
+  { l: "T", t: "e", n: 1, q: "¿Cuánto es 20 menos 7?", a: "trece", alt: ["13"] },
+  { l: "T", t: "e", n: 1, q: "¿Cuánto es 5 multiplicado por 6?", a: "treinta", alt: ["30"] },
+  { l: "T", t: "e", n: 1, q: "¿Cuánto es 4 multiplicado por 9?", a: "treinta y seis", alt: ["36"] },
+  { l: "T", t: "e", n: 2, q: "¿Cuánto es 15 multiplicado por 20?", a: "trescientos", alt: ["300"] },
+  { l: "U", t: "e", n: 1, q: "¿Cuánto es 8 menos 7?", a: "uno", alt: ["1"] },
+  { l: "V", t: "e", n: 1, q: "¿Cuánto es 4 multiplicado por 5?", a: "veinte", alt: ["20"] },
+  { l: "V", t: "e", n: 2, q: "Se reparten 100 cromos a partes iguales entre 4 amigos. ¿Cuántos cromos recibe cada amigo?", a: "veinticinco", alt: ["25"] },
+  { l: "V", t: "e", n: 1, q: "¿Cuánto es 3 multiplicado por 9?", a: "veintisiete", alt: ["27"] },
+  { l: "N", t: "e", n: 1, q: "¿Cuánto es 9 multiplicado por 10?", a: "noventa", alt: ["90"] },
+  { l: "N", t: "e", n: 2, q: "¿Cuánto es 33 multiplicado por 3?", a: "noventa y nueve", alt: ["99"] },
+  { l: "N", t: "e", n: 2, q: "¿Cuánto es 30 multiplicado por 30?", a: "novecientos", alt: ["900"] },
+  { l: "Q", t: "e", n: 2, q: "¿Cuánto es 25 multiplicado por 20?", a: "quinientos", alt: ["500"] },
+  { l: "M", t: "e", n: 1, q: "¿Cuánto es 500 más 500?", a: "mil", alt: ["1000", "1.000", "1 000"] },
+  { l: "A", t: "c", n: 1, q: "¿Cuánto es 25 más 25?", a: "cincuenta", alt: ["50"] },
+  { l: "A", t: "c", n: 2, q: "¿Cuánto es 42 dividido entre 3?", a: "catorce", alt: ["14"] },
+  { l: "E", t: "c", n: 1, q: "¿Cuánto es 9 más 8?", a: "diecisiete", alt: ["17"] },
+  { l: "E", t: "c", n: 2, q: "¿Cuánto es 64 dividido entre 4?", a: "dieciséis", alt: ["16", "dieciseis"] },
+  { l: "H", t: "c", n: 2, q: "¿Cuánto es 17 multiplicado por 5?", a: "ochenta y cinco", alt: ["85"] },
+  { l: "H", t: "c", n: 2, q: "¿Cuánto es 12 multiplicado por 7?", a: "ochenta y cuatro", alt: ["84"] },
+  { l: "I", t: "c", n: 1, q: "¿Cuánto es 45 dividido entre 9?", a: "cinco", alt: ["5"] },
+  { l: "I", t: "c", n: 1, q: "¿Cuánto es 30 menos 11?", a: "diecinueve", alt: ["19"] },
+  { l: "L", t: "c", n: 2, q: "¿Cuánto es 500 multiplicado por 4?", a: "dos mil", alt: ["2000", "2.000", "2 000"] },
+  { l: "L", t: "c", n: 2, q: "¿Cuánto es 1 000 multiplicado por 100?", a: "cien mil", alt: ["100000", "100.000", "100 000"] },
+  { l: "R", t: "c", n: 1, q: "¿Cuánto es 36 menos 36?", a: "cero", alt: ["0"] },
+  { l: "R", t: "c", n: 2, q: "Se reparten 86 cromos a partes iguales entre 2 amigos. ¿Cuántos cromos recibe cada amigo?", a: "cuarenta y tres", alt: ["43"] },
+  { l: "Y", t: "c", n: 1, q: "¿Cuánto es 7 multiplicado por 5?", a: "treinta y cinco", alt: ["35"] },
+  { l: "Y", t: "c", n: 1, q: "¿Cuánto es 8 multiplicado por 8?", a: "sesenta y cuatro", alt: ["64"] },
+  { l: "Z", t: "c", n: 1, q: "¿Cuánto es 100 dividido entre 10?", a: "diez", alt: ["10"] },
+  { l: "U", t: "c", n: 1, q: "¿Cuánto es 3 multiplicado por 3?", a: "nueve", alt: ["9"] },
+  { l: "U", t: "c", n: 1, q: "¿Cuánto es 3 multiplicado por 7?", a: "veintiuno", alt: ["21", "veintiún"] }
 ];

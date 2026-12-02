@@ -61,6 +61,8 @@
     if (!k) return false;
     const list = [q.a].concat(q.alt || []).map(key);
     if (list.includes(k)) return true;
+    // respuestas numéricas (cálculo): sin tolerancia, porque «sesenta» y «setenta» difieren en una sola letra
+    if (list.some(x => /^\d+$/.test(x))) return false;
     // pequeña tolerancia a una errata en palabras largas
     if (k.length >= 7) return list.some(x => x.length >= 7 && Math.abs(x.length - k.length) <= 1 && lev(x, k) <= 1);
     return false;
