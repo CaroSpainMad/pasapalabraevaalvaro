@@ -258,6 +258,29 @@
 
   const nameOf = p => cfg.names[p] || ('Jugador ' + (p + 1));
 
+  /* ---------- fotos de los jugadores (se guardan solo en este dispositivo) ---------- */
+  let photos = store.get('photos', {});
+  if (!photos || typeof photos !== 'object') photos = {};
+  const foto = p => (typeof photos[p] === 'string' && photos[p].startsWith('data:image/')) ? photos[p] : null;
+  const avatarHTML = (p, size) => `<span class="avatar ${size || ''}">${foto(p) ? `<img src="${foto(p)}" alt="">` : esc(nameOf(p).charAt(0).toUpperCase())}</span>`;
+  function procesarFoto(file, p) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const lado = Math.min(img.width, img.height), c = document.createElement('canvas');
+        c.width = c.height = 256;
+        c.getContext('2d').drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, 256, 256);
+        photos[p] = c.toDataURL('image/jpeg', 0.82);
+        store.set('photos', photos);
+        if (cur === 'setup') renderSetup();
+      };
+      img.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
   function ringHTML(cls) {
     return LETRAS.map((L, i) => {
       const a = (-90 + i * 360 / LETRAS.length) * Math.PI / 180;
@@ -277,7 +300,7 @@
     setScreen('home', `
       <main class="screen home">
         <div class="logo-ring">${ringHTML()}<div class="logo-center"><h1>PASA<br>PALABRA</h1><p>para campeones</p></div></div>
-        <p class="vs"><b>${esc(nameOf(0))}</b><span>VS</span><b>${esc(nameOf(1))}</b></p>
+        <p class="vs">${foto(0) ? avatarHTML(0, 'md') : ''}<b>${esc(nameOf(0))}</b><span>VS</span><b>${esc(nameOf(1))}</b>${foto(1) ? avatarHTML(1, 'md') : ''}</p>
         ${marcador}
         <button class="btn big primary" data-act="setup">¡JUGAR!</button>
         <div class="row">
@@ -307,6 +330,14 @@
       <section class="card">
         <label class="lbl" for="nm${p}">Jugador ${p + 1}</label>
         <input id="nm${p}" class="txt" data-name="${p}" maxlength="12" value="${esc(cfg.names[p])}" autocomplete="off">
+        <div class="fotorow">
+          ${avatarHTML(p, 'lg')}
+          <div class="fotobtns">
+            <label class="btn small" for="ph${p}">📷 ${foto(p) ? 'Cambiar foto' : 'Poner foto'}</label>
+            ${foto(p) ? `<button type="button" class="btn small" data-act="quitarFoto" data-p="${p}">Quitar</button>` : ''}
+          </div>
+          <input id="ph${p}" type="file" accept="image/*" data-foto="${p}" class="vh">
+        </div>
         ${seg(lvl, cfg.levels[p], 'level', `data-p="${p}"`)}
       </section>`;
     setScreen('setup', `
@@ -338,6 +369,7 @@
           <p>⏱️ Si a uno se le acaba el tiempo o completa su rosco, el otro sigue solo hasta terminar el suyo.</p>
           <p>🏆 Gana quien tenga <b>más aciertos</b>. Si empatan, gana quien tenga menos fallos.</p>
           <p>🔄 En la pantalla de inicio, <b>Actualizar preguntas</b> descarga las preguntas nuevas cuando se hayan añadido (hace falta internet).</p>
+          <p>📷 En <b>Preparar el duelo</b> cada jugador puede poner su <b>foto</b> (de la galería o con la cámara). Se queda solo en este dispositivo.</p>
           <p>✏️ En <b>Mis preguntas</b> podéis inventar vuestras propias definiciones: aparecerán en el rosco con preferencia.</p>
         </section>
         <section class="card text">
@@ -457,6 +489,7 @@
     setScreen('intro', `
       <main class="screen intro">
         <p class="kicker">Empieza el duelo</p>
+        ${avatarHTML(p, 'xl')}
         <div class="bigname">${esc(nameOf(p))}</div>
         <section class="card text center">
           <p>Cada uno tiene su rosco de <b>25 letras</b> y su propio reloj de <b>${fmt(cfg.time)}</b>, que solo corre mientras juega.</p>
@@ -472,7 +505,7 @@
       const S = G.pl[p];
       const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
       const rest = S.R.length - ok - ko;
-      return `<div class="mb ${G.active === p ? 'act' : ''}"><b>${esc(nameOf(p))}</b><span>✓ ${ok} · ✗ ${ko}</span><span>⏱ ${fmt(S.left)}</span><small>${S.done ? 'ha terminado' : rest + ' letras por jugar'}</small></div>`;
+      return `<div class="mb ${G.active === p ? 'act' : ''}">${foto(p) ? avatarHTML(p, 'md') : ''}<b>${esc(nameOf(p))}</b><span>✓ ${ok} · ✗ ${ko}</span><span>⏱ ${fmt(S.left)}</span><small>${S.done ? 'ha terminado' : rest + ' letras por jugar'}</small></div>`;
     }).join('');
   }
 
@@ -482,6 +515,7 @@
     setScreen('relay', `
       <main class="screen intro relay">
         <p class="kicker">${esc(msg)}</p>
+        ${avatarHTML(p, 'xl')}
         <div class="bigname">${esc(nameOf(p))}</div>
         <p class="vs-small">${sub}</p>
         <div class="miniboard">${miniBoard()}</div>
@@ -493,7 +527,7 @@
   function oppLine() {
     const o = 1 - T.p, S = G.pl[o];
     const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
-    return `${esc(nameOf(o))}: <b class="s-ok">✓ ${ok}</b> <b class="s-ko">✗ ${ko}</b> · ⏱ ${fmt(S.left)}${S.done ? ' · terminado' : ''}`;
+    return `${foto(o) ? avatarHTML(o, 'sm') + ' ' : ''}${esc(nameOf(o))}: <b class="s-ok">✓ ${ok}</b> <b class="s-ko">✗ ${ko}</b> · ⏱ ${fmt(S.left)}${S.done ? ' · terminado' : ''}`;
   }
 
   function renderGame() {
@@ -505,7 +539,7 @@
     setScreen('game', `
       <main class="screen game">
         <header class="hud">
-          <div class="who"><span class="avatar">${esc(nameOf(p).charAt(0).toUpperCase())}</span><b>${esc(nameOf(p))}</b></div>
+          <div class="who">${avatarHTML(p, 'hud')}<b>${esc(nameOf(p))}</b></div>
           <div class="time ${T.left <= 30 ? 'low' : ''}" id="time">${fmt(T.left)}</div>
           <div class="tools">
             <button type="button" data-act="speak" aria-label="Repetir la pregunta en voz alta">🔊</button>
@@ -709,6 +743,7 @@
       return `
         <section class="res ${win === p ? 'winner' : ''}">
           ${win === p ? '<div class="crown">👑</div>' : ''}
+          ${foto(p) ? avatarHTML(p, 'md') : ''}
           <h3>${esc(nameOf(p))}</h3>
           <div class="big-n">${r.ok}</div><div class="lab">aciertos</div>
           <div class="sub">❌ ${r.ko} fallos${r.rest ? ' · ⏳ ' + r.rest : ''}${r.left ? ' · ⏱️ ' + fmt(r.left) : ''}</div>
@@ -763,6 +798,7 @@
   const actions = {
     home() { renderHome(); },
     setup() { renderSetup(); },
+    quitarFoto(t) { syncNames(); delete photos[+t.dataset.p]; store.set('photos', photos); renderSetup(); },
     help() { renderHelp(); },
     editor() { edMsg = ''; renderEditor(false); },
     updateBank() { actualizarBanco(); },
@@ -833,6 +869,9 @@
   });
   $app.addEventListener('input', e => {
     if (e.target.matches('[data-name]')) { cfg.names[+e.target.dataset.name] = e.target.value.slice(0, 12); saveCfg(); }
+  });
+  $app.addEventListener('change', e => {
+    if (e.target.matches('[data-foto]')) { syncNames(); procesarFoto(e.target.files && e.target.files[0], +e.target.dataset.foto); }
   });
   $app.addEventListener('submit', e => {
     if (e.target.id === 'edForm') { e.preventDefault(); guardarPregunta(); }
