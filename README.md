@@ -11,7 +11,8 @@ Rosco de palabras para jugar en familia (10-13 años). App instalable (PWA) que 
 ## Preguntas
 - El banco de serie está en `preguntas.js` (125 preguntas, 5 por letra: 3 de nivel 1 y 2 de nivel 2).
 - Dentro de la app, el botón **Mis preguntas** permite añadir preguntas propias (se guardan solo en ese dispositivo).
-- Si cambias archivos, sube el número de `VERSION` en `sw.js` para que los dispositivos renueven la copia guardada.
+- Para añadir o cambiar preguntas: edita `preguntas.js` y **sube `BANCO_VERSION`** (primera línea del archivo). Después, en cada dispositivo, pulsa **Actualizar preguntas** en la pantalla de inicio (hace falta internet).
+- Si cambias otros archivos de la app, sube el número de `VERSION` en `sw.js` para que los dispositivos renueven la copia guardada.
 
 ## Instalar
 - Android (Chrome): menú → *Instalar aplicación*.

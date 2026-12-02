@@ -6,7 +6,17 @@
   const VERSION = '1.0';
   const $app = document.getElementById('app');
 
-  BANCO.forEach((b, i) => { b.id = 'b' + i; });
+  /* ids estables (según el contenido) para que el "ya visto" no se rompa al actualizar el banco */
+  const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  const idBanco = b => 'b' + hash(b.l + '|' + b.q);
+  const prepararBanco = () => BANCO.forEach(b => { b.id = idBanco(b); });
+  const bancoFirma = items => hash(JSON.stringify(items.map(b => [b.l, b.t, b.n, b.q, b.a, b.alt || []])));
+  let bancoVersion = typeof BANCO_VERSION !== 'undefined' ? BANCO_VERSION : 1;
+  function validarBanco(items) {
+    if (!Array.isArray(items) || items.length < 100) return false;
+    const bien = items.every(b => b && LETRAS.includes(b.l) && ['e', 'c'].includes(b.t) && [1, 2].includes(b.n) && typeof b.q === 'string' && b.q.length > 5 && typeof b.a === 'string' && b.a);
+    return bien && LETRAS.every(L => items.filter(b => b.l === L && b.n === 1).length >= 2);
+  }
 
   /* ---------- almacenamiento (con tolerancia a fallos) ---------- */
   const store = {
@@ -17,6 +27,12 @@
   let cfg = Object.assign({}, DEFAULTS, store.get('cfg', {}));
   if (!Array.isArray(cfg.names) || cfg.names.length !== 2) cfg.names = DEFAULTS.names.slice();
   if (!Array.isArray(cfg.levels) || cfg.levels.length !== 2) cfg.levels = DEFAULTS.levels.slice();
+  const bancoGuardado = store.get('bank', null);
+  if (bancoGuardado && bancoGuardado.v > bancoVersion && validarBanco(bancoGuardado.items)) {
+    BANCO.splice(0, BANCO.length, ...bancoGuardado.items);
+    bancoVersion = bancoGuardado.v;
+  }
+  prepararBanco();
   let custom = store.get('custom', []);
   let seen = store.get('seen', {});
   let wins = store.get('wins', {});
@@ -235,8 +251,12 @@
           <button class="btn small" data-act="toggleSound">${cfg.sound ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
           <button class="btn small" data-act="toggleVoice">${cfg.voice ? '🗣️ Voz: sí' : '🤐 Voz: no'}</button>
         </div>
+        <div class="update">
+          <button class="btn small" data-act="updateBank">🔄 Actualizar preguntas</button>
+          <p class="msg" id="upMsg" role="status"></p>
+        </div>
         ${instalar}
-        <p class="foot">Juego familiar inspirado en el rosco de palabras · versión ${VERSION}</p>
+        <p class="foot" id="bankInfo">Juego familiar inspirado en el rosco de palabras · versión ${VERSION} · ${BANCO.length} preguntas</p>
       </main>`);
   }
 
@@ -280,6 +300,7 @@
           <p>⏭️ ¿No lo sabes? Pulsa <b>PASAPALABRA</b> (o escribe «pasapalabra»): la letra queda para más tarde y <b>el turno pasa al otro jugador, que continúa donde lo dejó</b>.</p>
           <p>⏱️ Si a uno se le acaba el tiempo o completa su rosco, el otro sigue solo hasta terminar el suyo.</p>
           <p>🏆 Gana quien tenga <b>más aciertos</b>. Si empatan, gana quien tenga menos fallos.</p>
+          <p>🔄 En la pantalla de inicio, <b>Actualizar preguntas</b> descarga las preguntas nuevas cuando se hayan añadido (hace falta internet).</p>
           <p>✏️ En <b>Mis preguntas</b> podéis inventar vuestras propias definiciones: aparecerán en el rosco con preferencia.</p>
           ${isIOS && !isStandalone ? '<p>📲 En iPhone o iPad: <b>Compartir → Añadir a pantalla de inicio</b> para instalarla.</p>' : ''}
           ${!isIOS && !isStandalone ? '<p>📲 En Android: menú del navegador → <b>Instalar aplicación</b>.</p>' : ''}
@@ -646,12 +667,43 @@
   }
 
   /* ---------- acciones (delegación de eventos) ---------- */
+  async function actualizarBanco() {
+    const out = document.getElementById('upMsg');
+    const say = (t, cls) => { if (out) { out.textContent = t; out.className = 'msg ' + (cls || ''); } };
+    if (navigator.onLine === false) return say('Sin conexión: conéctate a internet y vuelve a probar.', 'bad');
+    say('Buscando preguntas nuevas…');
+    try {
+      const res = await fetch('preguntas.js?v=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('http ' + res.status);
+      const txt = await res.text();
+      const remoto = new Function(txt + '\n;return { items: BANCO, v: typeof BANCO_VERSION !== "undefined" ? BANCO_VERSION : 1 };')();
+      if (!validarBanco(remoto.items)) throw new Error('formato');
+      const antes = new Set(BANCO.map(idBanco));
+      const nuevas = remoto.items.filter(b => !antes.has(idBanco(b))).length;
+      if (remoto.v <= bancoVersion && bancoFirma(remoto.items) === bancoFirma(BANCO)) {
+        say(`Ya tienes las últimas: ${BANCO.length} preguntas ✅`, 'good');
+      } else {
+        BANCO.splice(0, BANCO.length, ...remoto.items);
+        prepararBanco();
+        bancoVersion = remoto.v;
+        store.set('bank', { v: bancoVersion, items: remoto.items.map(b => ({ l: b.l, t: b.t, n: b.n, q: b.q, a: b.a, alt: b.alt || [] })) });
+        say(nuevas ? `¡Actualizado! ${nuevas} preguntas nuevas (ahora ${BANCO.length}) ✅` : `¡Actualizado! Ahora hay ${BANCO.length} preguntas ✅`, 'good');
+      }
+      const info = document.getElementById('bankInfo');
+      if (info) info.textContent = `Juego familiar inspirado en el rosco de palabras · versión ${VERSION} · ${BANCO.length} preguntas`;
+      try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update(); } catch (e) { /* nada */ }
+    } catch (e) {
+      say('No se pudo actualizar. Inténtalo de nuevo con internet.', 'bad');
+    }
+  }
+
   let delTimer = null;
   const actions = {
     home() { renderHome(); },
     setup() { renderSetup(); },
     help() { renderHelp(); },
     editor() { edMsg = ''; renderEditor(false); },
+    updateBank() { actualizarBanco(); },
     install() { if (deferredInstall) { deferredInstall.prompt(); deferredInstall.userChoice.finally(() => { deferredInstall = null; renderHome(); }); } },
     toggleSound() { audioUnlock(); cfg.sound = !cfg.sound; saveCfg(); if (cfg.sound) sfx.ok(); renderHome(); },
     toggleVoice() { audioUnlock(); cfg.voice = !cfg.voice; saveCfg(); if (cfg.voice) speak('Hola, ¡vamos a jugar!'); else stopSpeech(); renderHome(); },
@@ -730,7 +782,7 @@
   }
 
   // utilidades expuestas para pruebas
-  window.PP = { checkAnswer, buildRosco, key, fold, LETRAS, conflict, get custom() { return custom; } };
+  window.PP = { actualizarBanco, bancoVersion: () => bancoVersion, checkAnswer, buildRosco, key, fold, LETRAS, conflict, get custom() { return custom; } };
 
   renderHome();
 })();

@@ -12,6 +12,9 @@
   Para añadir preguntas propias sin tocar este archivo, usa el botón
   "Mis preguntas" dentro de la app.
 */
+/* Sube este número cada vez que añadas o cambies preguntas: así los dispositivos saben que hay banco nuevo. */
+const BANCO_VERSION = 1;
+
 const BANCO = [
   // ---------- A ----------
   { l: "A", t: "e", n: 1, q: "Animal volador a rayas amarillas y negras que fabrica miel y tiene aguijón.", a: "abeja" },
