@@ -262,7 +262,10 @@
   let photos = store.get('photos', {});
   if (!photos || typeof photos !== 'object') photos = {};
   const foto = p => (typeof photos[p] === 'string' && photos[p].startsWith('data:image/')) ? photos[p] : null;
-  const avatarHTML = (p, size) => `<span class="avatar ${size || ''}">${foto(p) ? `<img src="${foto(p)}" alt="">` : esc(nameOf(p).charAt(0).toUpperCase())}</span>`;
+  // con foto: círculo con la imagen; sin foto: solo en «Preparar el duelo» se muestra el nombre completo (en el resto ya aparece escrito al lado)
+  const avatarHTML = (p, size) => foto(p)
+    ? `<span class="avatar ${size || ''}"><img src="${foto(p)}" alt=""></span>`
+    : (size === 'lg' ? `<span class="avatar lg nofoto">${esc(nameOf(p))}</span>` : '');
   function procesarFoto(file, p) {
     if (!file || !/^image\//.test(file.type)) return;
     const fr = new FileReader();
@@ -333,9 +336,11 @@
         <div class="fotorow">
           ${avatarHTML(p, 'lg')}
           <div class="fotobtns">
-            <label class="btn small" for="ph${p}">📷 ${foto(p) ? 'Cambiar foto' : 'Poner foto'}</label>
+            <label class="btn small" for="pc${p}">📷 Hacer foto</label>
+            <label class="btn small" for="ph${p}">🖼️ Galería</label>
             ${foto(p) ? `<button type="button" class="btn small" data-act="quitarFoto" data-p="${p}">Quitar</button>` : ''}
           </div>
+          <input id="pc${p}" type="file" accept="image/*" capture="user" data-foto="${p}" class="vh">
           <input id="ph${p}" type="file" accept="image/*" data-foto="${p}" class="vh">
         </div>
         ${seg(lvl, cfg.levels[p], 'level', `data-p="${p}"`)}
