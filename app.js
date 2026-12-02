@@ -10,7 +10,7 @@
   const hash = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   const idBanco = b => 'b' + hash(b.l + '|' + b.q);
   const prepararBanco = () => BANCO.forEach(b => { b.id = idBanco(b); });
-  const bancoFirma = items => hash(JSON.stringify(items.map(b => [b.l, b.t, b.n, b.q, b.a, b.alt || []])));
+  const bancoFirma = items => hash(JSON.stringify(items.map(b => [b.l, b.c || '', b.t, b.n, b.q, b.a, b.alt || []])));
   let bancoVersion = typeof BANCO_VERSION !== 'undefined' ? BANCO_VERSION : 1;
   function validarBanco(items) {
     if (!Array.isArray(items) || items.length < 100) return false;
@@ -91,34 +91,42 @@
   }
   const conflict = (a, b) => mentions(a, b) || mentions(b, a);
 
+  /* ---------- temas: el rosco reparte las preguntas de forma equilibrada ---------- */
+  // cole = cole y cultura general · dep = deportes · cine = cine y series · mus = música
+  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés
+  const CUOTA = { cole: 4, dep: 3, cine: 3, mus: 3, jue: 3, mat: 3, ing: 3, fra: 3 };   // 25 letras
+  const temaDe = q => (/^c/.test(q.id) ? 'propia' : (q.c || 'cole'));
+
   function buildRosco(level, used) {
     const cands = LETRAS.map(L => candidates(L, level, used));
-    const picks = cands.map(c => pickOne(c));
-    // si la definición de una letra revela la respuesta de otra, se cambia por otra pregunta
+    const porTema = cands.map(c => { const m = {}; c.forEach(x => { (m[temaDe(x.q)] = m[temaDe(x.q)] || []).push(x); }); return m; });
+    const picks = new Array(LETRAS.length).fill(null);
+    // 1) las preguntas propias entran con prioridad (fuera de las cuotas)
+    porTema.forEach((m, i) => { if (m.propia && Math.random() < 0.6) picks[i] = pickOne(m.propia); });
+    // 2) el resto se reparte por cuotas: primero las letras con menos temas disponibles
+    const cuota = Object.assign({}, CUOTA);
+    const resto = LETRAS.map((_, i) => i).filter(i => !picks[i])
+      .map(i => ({ i, n: Object.keys(porTema[i]).filter(t => t !== 'propia').length, r: Math.random() }))
+      .sort((x, y) => x.n - y.n || x.r - y.r);
+    for (const { i } of resto) {
+      const temas = Object.keys(porTema[i]).filter(t => t !== 'propia' || !Object.keys(porTema[i]).some(u => u !== 'propia'));
+      let mejor = null, mejorP = -1e9;
+      for (const t of temas) { const p = (cuota[t] === undefined ? 0 : cuota[t]) + Math.random() * 0.5; if (p > mejorP) { mejorP = p; mejor = t; } }
+      picks[i] = pickOne(porTema[i][mejor]);
+      if (cuota[mejor] !== undefined) cuota[mejor]--;
+    }
+    // 3) si la definición de una letra revela la respuesta de otra, se cambia por otra pregunta (mejor del mismo tema)
     for (let pass = 0; pass < 8; pass++) {
       let changed = false;
       for (let i = 0; i < picks.length; i++) {
         const bad = picks.some((p, j) => j !== i && conflict(picks[i], p));
         if (!bad) continue;
-        const alt = cands[i].filter(x => x.q.id !== picks[i].id && !picks.some((p, j) => j !== i && conflict(x.q, p)));
+        const libres = cands[i].filter(x => x.q.id !== picks[i].id && !picks.some((p, j) => j !== i && conflict(x.q, p)));
+        const mismo = libres.filter(x => temaDe(x.q) === temaDe(picks[i]));
+        const alt = mismo.length ? mismo : libres;
         if (alt.length) { picks[i] = alt[Math.floor(Math.random() * alt.length)].q; changed = true; }
       }
       if (!changed) break;
-    }
-    // tope por tipo (traducción y cálculo) para que el rosco siga siendo variado
-    const TOPES = { idioma: 6, calculo: 4 };
-    const tipo = q => !/^b/.test(q.id) ? null : (q.q.startsWith('Del ') ? 'idioma' : ((q.alt || []).some(t => /^\d+$/.test(t)) ? 'calculo' : null));
-    for (const t of Object.keys(TOPES)) {
-      for (let guard = 0; guard < 30; guard++) {
-        const idx = picks.map((q, i) => (tipo(q) === t ? i : -1)).filter(i => i >= 0);
-        if (idx.length <= TOPES[t]) break;
-        let cambiado = false;
-        for (const i of idx.sort(() => Math.random() - 0.5)) {
-          const alt = cands[i].filter(x => !tipo(x.q) && !picks.some((p, j) => j !== i && conflict(x.q, p)));
-          if (alt.length) { picks[i] = pickOne(alt); cambiado = true; break; }
-        }
-        if (!cambiado) break;
-      }
     }
     picks.forEach(q => { seen[q.id] = true; });
     store.set('seen', seen);
@@ -715,7 +723,7 @@
         BANCO.splice(0, BANCO.length, ...remoto.items);
         prepararBanco();
         bancoVersion = remoto.v;
-        store.set('bank', { v: bancoVersion, items: remoto.items.map(b => ({ l: b.l, t: b.t, n: b.n, q: b.q, a: b.a, alt: b.alt || [] })) });
+        store.set('bank', { v: bancoVersion, items: remoto.items.map(b => ({ l: b.l, c: b.c, t: b.t, n: b.n, q: b.q, a: b.a, alt: b.alt || [] })) });
         say(nuevas ? `¡Actualizado! ${nuevas} preguntas nuevas (ahora ${BANCO.length}) ✅` : `¡Actualizado! Ahora hay ${BANCO.length} preguntas ✅`, 'good');
       }
       const info = document.getElementById('bankInfo');
