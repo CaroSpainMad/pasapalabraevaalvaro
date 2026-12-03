@@ -23,10 +23,18 @@
     get(k, d) { try { const v = localStorage.getItem('pp_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
   };
-  const DEFAULTS = { names: ['Eva', 'Álvaro'], levels: [2, 1], time: 180, first: 'random', sound: true, voice: true };
+  // temas del rosco: cole = cole y cultura general · dep = deportes · cine = cine y series · mus = música
+  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés
+  const TEMAS = [['cole', '📚', 'Cole y cultura'], ['dep', '⚽', 'Deportes'], ['cine', '🎬', 'Cine y series'], ['mus', '🎵', 'Música'],
+    ['jue', '🎮', 'Videojuegos'], ['mat', '➗', 'Cálculo'], ['ing', '🇬🇧', 'Inglés'], ['fra', '🇫🇷', 'Francés']];
+  const TEMA_IDS = TEMAS.map(t => t[0]);
+  const DEFAULTS = { names: ['Eva', 'Álvaro'], levels: [2, 1], time: 180, first: 'random', sound: true, voice: true,
+    temas: [TEMA_IDS.slice(), TEMA_IDS.filter(t => t !== 'fra')] };
   let cfg = Object.assign({}, DEFAULTS, store.get('cfg', {}));
   if (!Array.isArray(cfg.names) || cfg.names.length !== 2) cfg.names = DEFAULTS.names.slice();
   if (!Array.isArray(cfg.levels) || cfg.levels.length !== 2) cfg.levels = DEFAULTS.levels.slice();
+  if (!Array.isArray(cfg.temas) || cfg.temas.length !== 2 || cfg.temas.some(a => !Array.isArray(a) || !a.some(t => TEMA_IDS.includes(t)))) cfg.temas = DEFAULTS.temas.map(a => a.slice());
+  cfg.temas = cfg.temas.map(a => a.filter(t => TEMA_IDS.includes(t)));
   const bancoGuardado = store.get('bank', null);
   if (bancoGuardado && bancoGuardado.v > bancoVersion && validarBanco(bancoGuardado.items)) {
     BANCO.splice(0, BANCO.length, ...bancoGuardado.items);
@@ -36,6 +44,10 @@
   let custom = store.get('custom', []);
   let seen = store.get('seen', {});
   let wins = store.get('wins', {});
+  let fallos = store.get('fallos', {});   // preguntas falladas o pasadas, por jugador (para repasar)
+  let stats = store.get('stats', {});     // estadísticas por jugador
+  if (!fallos || typeof fallos !== 'object') fallos = {};
+  if (!stats || typeof stats !== 'object') stats = {};
   const saveCfg = () => store.set('cfg', cfg);
 
   /* ---------- utilidades ---------- */
@@ -94,24 +106,38 @@
   /* ---------- temas: el rosco reparte las preguntas de forma equilibrada ---------- */
   // cole = cole y cultura general · dep = deportes · cine = cine y series · mus = música
   // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés
-  const CUOTA = { cole: 4, dep: 3, cine: 3, mus: 3, jue: 3, mat: 3, ing: 3, fra: 3 };   // 25 letras
   const temaDe = q => (/^c/.test(q.id) ? 'propia' : (q.c || 'cole'));
+  // reparto de las 25 letras entre los temas activos (cole pesa un poco más)
+  function cuotas(activos) {
+    const w = t => (t === 'cole' ? 4 / 3 : 1), tot = activos.reduce((n, t) => n + w(t), 0);
+    const raw = activos.map(t => LETRAS.length * w(t) / tot);
+    const q = {}; activos.forEach((t, i) => { q[t] = Math.floor(raw[i] + 1e-9); });
+    let falta = LETRAS.length - activos.reduce((n, t) => n + q[t], 0);
+    activos.map((t, i) => [t, raw[i] - Math.floor(raw[i] + 1e-9)]).sort((x, y) => y[1] - x[1]).forEach(([t]) => { if (falta > 0) { q[t]++; falta--; } });
+    return q;
+  }
 
-  function buildRosco(level, used) {
-    const cands = LETRAS.map(L => candidates(L, level, used));
+  function buildRosco(level, used, temas) {
+    const activos = (temas && temas.length ? temas : TEMA_IDS).filter(t => TEMA_IDS.includes(t));
+    const todos = LETRAS.map(L => candidates(L, level, used));
+    // solo los temas activos (las preguntas propias entran siempre); si una letra se queda sin nada, se usan todos
+    const cands = todos.map(c => {
+      const f = c.filter(x => temaDe(x.q) === 'propia' || activos.includes(temaDe(x.q)));
+      return f.some(x => temaDe(x.q) !== 'propia') ? f : c;
+    });
     const porTema = cands.map(c => { const m = {}; c.forEach(x => { (m[temaDe(x.q)] = m[temaDe(x.q)] || []).push(x); }); return m; });
     const picks = new Array(LETRAS.length).fill(null);
     // 1) las preguntas propias entran con prioridad (fuera de las cuotas)
     porTema.forEach((m, i) => { if (m.propia && Math.random() < 0.6) picks[i] = pickOne(m.propia); });
     // 2) el resto se reparte por cuotas: primero las letras con menos temas disponibles
-    const cuota = Object.assign({}, CUOTA);
+    const cuota = cuotas(activos);
     const resto = LETRAS.map((_, i) => i).filter(i => !picks[i])
       .map(i => ({ i, n: Object.keys(porTema[i]).filter(t => t !== 'propia').length, r: Math.random() }))
       .sort((x, y) => x.n - y.n || x.r - y.r);
     for (const { i } of resto) {
-      const temas = Object.keys(porTema[i]).filter(t => t !== 'propia' || !Object.keys(porTema[i]).some(u => u !== 'propia'));
+      const temas2 = Object.keys(porTema[i]).filter(t => t !== 'propia' || !Object.keys(porTema[i]).some(u => u !== 'propia'));
       let mejor = null, mejorP = -1e9;
-      for (const t of temas) { const p = (cuota[t] === undefined ? 0 : cuota[t]) + Math.random() * 0.5; if (p > mejorP) { mejorP = p; mejor = t; } }
+      for (const t of temas2) { const p = (cuota[t] === undefined ? 0 : cuota[t]) + Math.random() * 0.5; if (p > mejorP) { mejorP = p; mejor = t; } }
       picks[i] = pickOne(porTema[i][mejor]);
       if (cuota[mejor] !== undefined) cuota[mejor]--;
     }
@@ -311,6 +337,10 @@
           <button class="btn" data-act="help">❓ Cómo se juega</button>
         </div>
         <div class="row">
+          <button class="btn" data-act="stats">📊 Estadísticas</button>
+          ${nFallos() ? `<button class="btn" data-act="hub">🔁 Repasar fallos (${nFallos()})</button>` : ''}
+        </div>
+        <div class="row">
           <button class="btn small" data-act="toggleSound">${cfg.sound ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
           <button class="btn small" data-act="toggleVoice">${cfg.voice ? '🗣️ Voz: sí' : '🤐 Voz: no'}</button>
         </div>
@@ -344,6 +374,8 @@
           <input id="ph${p}" type="file" accept="image/*" data-foto="${p}" class="vh">
         </div>
         ${seg(lvl, cfg.levels[p], 'level', `data-p="${p}"`)}
+        <span class="lbl">Temas de su rosco <small>(${cfg.temas[p].length} de ${TEMAS.length})</small></span>
+        <div class="chips">${TEMAS.map(([id, ic, nom]) => `<button type="button" class="chip ${cfg.temas[p].includes(id) ? 'on' : ''}" data-act="tema" data-p="${p}" data-v="${id}">${ic} ${nom}</button>`).join('')}</div>
       </section>`;
     setScreen('setup', `
       <main class="screen setup">
@@ -484,7 +516,7 @@
     const order = cfg.first === 'random' ? (Math.random() < .5 ? [0, 1] : [1, 0]) : (String(cfg.first) === '0' ? [0, 1] : [1, 0]);
     const used = new Set();
     const roscos = [null, null];
-    order.forEach(p => { roscos[p] = buildRosco(cfg.levels[p], used); roscos[p].forEach(x => used.add(x.q.id)); });
+    order.forEach(p => { roscos[p] = buildRosco(cfg.levels[p], used, cfg.temas[p]); roscos[p].forEach(x => used.add(x.q.id)); });
     G = { order, active: order[0], pl: [0, 1].map(p => ({ R: roscos[p], idx: -1, left: cfg.time, done: false, reason: null })) };
     renderIntro();
   }
@@ -735,37 +767,245 @@
     return { ok, ko, rest: S.R.length - ok - ko, left: S.reason === 'done' ? Math.ceil(S.left) : 0 };
   }
 
+  function registrarPartida(win) {
+    [0, 1].forEach(p => {
+      const n = nameOf(p), S = G.pl[p];
+      const st = stats[n] = stats[n] || { g: 0, w: 0, e: 0, ok: 0, ko: 0, best: 0, racha: 0, mejorRacha: 0, temas: {}, letras: {}, hist: [] };
+      const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
+      st.g++; st.ok += ok; st.ko += ko; st.best = Math.max(st.best, ok);
+      if (win === p) { st.w++; st.racha++; st.mejorRacha = Math.max(st.mejorRacha, st.racha); }
+      else if (win < 0) st.e++;
+      else st.racha = 0;
+      S.R.forEach(x => {
+        if (x.st !== 'ok' && x.st !== 'ko') return;
+        const t = temaDe(x.q), i = x.st === 'ok' ? 0 : 1;
+        (st.temas[t] = st.temas[t] || [0, 0])[i]++;
+        (st.letras[x.L] = st.letras[x.L] || [0, 0])[i]++;
+      });
+      st.hist.push({ n: cfg.levels[p], ok, ko }); st.hist = st.hist.slice(-8);
+      // lista de fallos para repasar: entran las falladas y las pasadas sin responder; salen las acertadas
+      let lista = (fallos[n] || []).slice();
+      S.R.forEach(x => {
+        if (x.st === 'ok') lista = lista.filter(id => id !== x.q.id);
+        else if ((x.st === 'ko' || x.st === 'pass') && !lista.includes(x.q.id)) lista.unshift(x.q.id);
+      });
+      fallos[n] = lista.slice(0, 120);
+    });
+    store.set('stats', stats); store.set('fallos', fallos);
+  }
+
+  // sugerencia (nunca automática) de cambiar de nivel, según las últimas partidas
+  function sugNivel(p) {
+    const st = stats[nameOf(p)], lvl = cfg.levels[p];
+    if (!st) return null;
+    const ult = st.hist.filter(h => h.n === lvl).slice(-3);
+    if (ult.length < 3) return null;
+    const media = ult.reduce((n, h) => n + h.ok, 0) / 3;
+    if (lvl === 1 && media >= 20) return { a: 2, txt: `💡 ${nameOf(p)} está acertando mucho (media de ${media.toFixed(0)} de 25). ¿Probar el Nivel 2?` };
+    if (lvl === 2 && media <= 8) return { a: 1, txt: `💡 A ${nameOf(p)} le está costando (media de ${media.toFixed(0)} de 25). ¿Volver al Nivel 1?` };
+    return null;
+  }
+
   function renderFinal() {
     stopSpeech();
     const [a, b] = [resumen(0), resumen(1)];
     let win = -1;
     if (a.ok !== b.ok) win = a.ok > b.ok ? 0 : 1;
     else if (a.ko !== b.ko) win = a.ko < b.ko ? 0 : 1;
-    if (win >= 0) { wins[nameOf(win)] = (wins[nameOf(win)] || 0) + 1; store.set('wins', wins); }
+    const primera = !G.registrada;
+    if (primera) {
+      G.registrada = true;
+      if (win >= 0) { wins[nameOf(win)] = (wins[nameOf(win)] || 0) + 1; store.set('wins', wins); }
+      registrarPartida(win);
+      const url = location.origin + location.pathname.replace(/index\.html$/, '');
+      G.texto = `🏆 PASAPALABRA · ${win >= 0 ? '¡Gana ' + nameOf(win) + '!' : '¡Empate!'}\n` +
+        `${nameOf(0)}: ${a.ok} ✅ · ${a.ko} ❌\n${nameOf(1)}: ${b.ok} ✅ · ${b.ko} ❌\n¿Os atrevéis a jugar? ${url}`;
+    }
     const col = p => {
       const r = resumen(p);
       const det = G.pl[p].R.map(x => `<li class="${x.st}"><b>${x.L}</b><span class="ra">${x.st === 'ok' ? '✅' : x.st === 'ko' ? '❌' : '⏳'} ${esc(x.q.a)}</span><small class="rq">${esc(x.q.q)}</small></li>`).join('');
+      const malas = G.pl[p].R.filter(x => x.st === 'ko' || x.st === 'pass').length;
       return `
         <section class="res ${win === p ? 'winner' : ''}">
           ${win === p ? '<div class="crown">👑</div>' : ''}
-          ${foto(p) ? avatarHTML(p, 'md') : ''}
+          ${avatarHTML(p, 'md')}
           <h3>${esc(nameOf(p))}</h3>
           <div class="big-n">${r.ok}</div><div class="lab">aciertos</div>
           <div class="sub">❌ ${r.ko} fallos${r.rest ? ' · ⏳ ' + r.rest : ''}${r.left ? ' · ⏱️ ' + fmt(r.left) : ''}</div>
           <details><summary>Ver preguntas y respuestas</summary><ul class="det">${det}</ul></details>
+          ${malas ? `<button class="btn small" data-act="repasoPartida" data-p="${p}">🔁 Repasar fallos (${malas})</button>` : ''}
         </section>`;
     };
+    const sugs = [0, 1].map(p => ({ p, s: sugNivel(p) })).filter(x => x.s).map(({ p, s: sg }) =>
+      `<div class="sug"><p>${esc(sg.txt)}</p><button class="btn small" data-act="subirNivel" data-p="${p}" data-v="${sg.a}">Pasar al Nivel ${sg.a}</button></div>`).join('');
     setScreen('final', `
       <main class="screen final">
         <div class="emoji">${win >= 0 ? '🏆' : '🤝'}</div>
         <h2>${win >= 0 ? '¡Gana ' + esc(nameOf(win)) + '!' : '¡Empate!'}</h2>
         <div class="duel">${col(0)}${col(1)}</div>
+        ${sugs}
+        <button class="btn whats" data-act="whatsapp">💬 Enviar resultado por WhatsApp</button>
         <div class="row">
           <button class="btn primary" data-act="rematch">🔁 Revancha</button>
           <button class="btn" data-act="home">🏠 Inicio</button>
         </div>
       </main>`);
-    sfx.win(); confetti();
+    if (primera) { sfx.win(); confetti(); }
+  }
+
+  /* ---------- repaso de fallos ---------- */
+  let RV = null;
+  const buscarQ = id => BANCO.find(b => b.id === id) || custom.find(c => c.id === id) || null;
+  const fallosDe = n => (fallos[n] || []).map(buscarQ).filter(Boolean).map(q => ({ L: q.l, q }));
+  const nFallos = () => fallosDe(nameOf(0)).length + fallosDe(nameOf(1)).length;
+  function quitarFallo(n, id) { fallos[n] = (fallos[n] || []).filter(x => x !== id); store.set('fallos', fallos); }
+
+  function renderHub() {
+    stopSpeech();
+    const fila = p => { const n = fallosDe(nameOf(p)).length; return `
+      <section class="card center">
+        ${avatarHTML(p, 'md')}<h3>${esc(nameOf(p))}</h3>
+        <p>${n ? `${n} pregunta${n === 1 ? '' : 's'} para repasar` : '¡Sin fallos pendientes! 🎉'}</p>
+        ${n ? `<button class="btn primary" data-act="repasoLista" data-p="${p}">🔁 Repasar</button>` : ''}
+      </section>`; };
+    setScreen('hub', `
+      <main class="screen">
+        <h2>Repasar fallos</h2>
+        <p class="hint">Aquí están las preguntas que falló o pasó cada uno. Sin reloj y sin prisa: cuando aciertes una a la primera, sale de la lista.</p>
+        ${fila(0)}${fila(1)}
+        <button class="btn" data-act="home">🏠 Volver</button>
+      </main>`);
+  }
+
+  function iniciarRepaso(nombre, items, volver) {
+    if (!items.length) return;
+    RV = { nombre, volver, total: items.length, queue: items.map(x => ({ L: x.L, q: x.q, reps: 0 })).sort(() => Math.random() - .5), bien: 0, quedan: [], busy: false, to: 0 };
+    renderRepaso();
+  }
+
+  function renderRepaso() {
+    const p = cfg.names.findIndex(n => n === RV.nombre);
+    setScreen('repaso', `
+      <main class="screen game repaso">
+        <header class="hud">
+          <div class="who">${p >= 0 ? avatarHTML(p, 'hud') : ''}<b>Repaso · ${esc(RV.nombre)}</b></div>
+          <div class="time" id="rcount">1/${RV.total}</div>
+          <div class="tools"><button type="button" data-act="rspeak" aria-label="Repetir la pregunta en voz alta">🔊</button></div>
+        </header>
+        <div class="bar"><i id="rbar" style="width:0%"></i></div>
+        <section class="stage">
+          <div class="rletra" id="rl"></div>
+          <div class="panel">
+            <div class="qcard" id="rqcard"><div class="qtag" id="rtag"></div><p id="rtext"></p></div>
+            <form id="rf" autocomplete="off">
+              <input id="rin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Tu respuesta" placeholder="Escribe tu respuesta…">
+              <button class="btn primary" type="submit">Comprobar</button>
+            </form>
+            <button class="btn pasa" type="button" data-act="rver">👀 Ver la respuesta</button>
+            <button class="btn small" type="button" data-act="rsalir">⬅ Salir del repaso</button>
+          </div>
+        </section>
+      </main>`);
+    document.getElementById('rf').addEventListener('submit', e => { e.preventDefault(); responderRepaso(); });
+    siguienteRepaso();
+  }
+
+  function siguienteRepaso() {
+    if (!RV) return;
+    const it = RV.queue[0];
+    if (!it) return renderRepasoFin();
+    RV.busy = false;
+    const res = RV.bien + RV.quedan.length;
+    document.getElementById('rcount').textContent = Math.min(res + 1, RV.total) + '/' + RV.total;
+    document.getElementById('rbar').style.width = (res / RV.total * 100) + '%';
+    document.getElementById('rl').textContent = it.L;
+    document.getElementById('rtag').textContent = (it.q.t === 'c' ? 'Contiene la ' : 'Con la ') + it.L + (it.reps ? ' · segundo intento' : '');
+    document.getElementById('rtext').textContent = it.q.q;
+    document.getElementById('rqcard').className = 'qcard';
+    const inp = document.getElementById('rin'); inp.value = ''; inp.readOnly = false; inp.focus({ preventScroll: true });
+    speak((it.q.t === 'c' ? 'Contiene la ' : 'Con la ') + NOMBRE_LETRA[it.L] + '. ' + it.q.q);
+  }
+
+  function resolverRepaso(ok) {
+    const it = RV.queue.shift();
+    RV.busy = true;
+    stopSpeech();
+    const card = document.getElementById('rqcard');
+    document.getElementById('rin').readOnly = true;
+    document.getElementById('rtext').textContent = it.q.a;
+    if (ok) {
+      sfx.ok(); card.className = 'qcard good'; document.getElementById('rtag').textContent = it.reps ? '¡Correcto! (se queda para otro repaso)' : '¡Correcto! 🎉';
+      if (it.reps === 0) { RV.bien++; quitarFallo(RV.nombre, it.q.id); } else RV.quedan.push(it);
+    } else {
+      sfx.ko(); card.className = 'qcard bad'; document.getElementById('rtag').textContent = 'Era… 😅';
+      it.reps++;
+      if (it.reps < 2) RV.queue.push(it); else RV.quedan.push(it);
+    }
+    const rv = RV;
+    rv.to = setTimeout(() => { if (RV === rv && cur === 'repaso') siguienteRepaso(); }, ok ? 900 : 2600);
+  }
+
+  function responderRepaso() {
+    if (!RV || RV.busy) return;
+    const inp = document.getElementById('rin'), v = inp.value;
+    if (!v.trim()) { inp.classList.add('shake'); setTimeout(() => inp.classList.remove('shake'), 400); return; }
+    if (['pasapalabra', 'pasa', 'pp'].includes(key(v))) return resolverRepaso(false);
+    resolverRepaso(checkAnswer(RV.queue[0].q, v));
+  }
+
+  function renderRepasoFin() {
+    stopSpeech();
+    const rv = RV, m = rv.quedan.length;
+    const todo = m === 0;
+    setScreen('repasofin', `
+      <main class="screen final">
+        <div class="emoji">${todo ? '🎓' : '💪'}</div>
+        <h2>${todo ? '¡Repaso perfecto!' : 'Repaso terminado'}</h2>
+        <section class="card center">
+          <p>Acertadas a la primera: <b class="s-ok">${rv.bien}</b> de ${rv.total}</p>
+          ${m ? `<p>Se quedan para otro repaso: <b>${m}</b></p>` : '<p>Ya no queda ninguna pendiente de este repaso.</p>'}
+          <p class="hint">Las que aciertas a la primera salen de la lista de fallos.</p>
+        </section>
+        ${m ? '<button class="btn primary" data-act="rrepetir">🔁 Repasar las que faltan</button>' : ''}
+        <button class="btn" data-act="rsalir">⬅ Volver</button>
+      </main>`);
+    if (todo) { sfx.win(); confetti(); } else sfx.ok();
+  }
+
+  /* ---------- estadísticas ---------- */
+  function renderStats() {
+    stopSpeech();
+    const nomTema = t => t === 'propia' ? '✏️ Propias' : ((TEMAS.find(x => x[0] === t) || [])[1] + ' ' + (TEMAS.find(x => x[0] === t) || [])[2]);
+    const bloque = p => {
+      const n = nameOf(p), st = stats[n];
+      if (!st || !st.g) return `<section class="card center">${avatarHTML(p, 'md')}<h3>${esc(n)}</h3><p>Todavía no hay partidas jugadas.</p></section>`;
+      const prec = st.ok + st.ko ? Math.round(st.ok / (st.ok + st.ko) * 100) : 0;
+      const temas = Object.entries(st.temas).filter(([, v]) => v[0] + v[1] > 0).sort((x, y) => (y[1][0] / (y[1][0] + y[1][1])) - (x[1][0] / (x[1][0] + x[1][1])))
+        .map(([t, v]) => { const pc = Math.round(v[0] / (v[0] + v[1]) * 100); return `<div class="srow"><span>${esc(nomTema(t))}</span><div class="sbar"><i style="width:${pc}%"></i></div><b>${pc}%</b></div>`; }).join('');
+      const letras = Object.entries(st.letras).filter(([, v]) => v[1] > 0).sort((x, y) => y[1][1] - x[1][1]).slice(0, 5)
+        .map(([L, v]) => `<span class="chip on lf">${L} <small>×${v[1]}</small></span>`).join('');
+      return `
+        <section class="card">
+          <div class="shead">${avatarHTML(p, 'md')}<h3>${esc(n)}</h3></div>
+          <div class="sgrid">
+            <div><b>${st.g}</b><small>partidas</small></div>
+            <div><b>${st.w}</b><small>victorias</small></div>
+            <div><b>${st.best}</b><small>mejor rosco</small></div>
+            <div><b>${prec}%</b><small>de acierto</small></div>
+            <div><b>${st.racha}</b><small>racha actual</small></div>
+            <div><b>${st.mejorRacha}</b><small>mejor racha</small></div>
+          </div>
+          ${temas ? `<span class="lbl">Acierto por tema</span>${temas}` : ''}
+          ${letras ? `<span class="lbl">Letras que más se le atragantan</span><div class="chips">${letras}</div>` : ''}
+          <button class="btn tiny danger" data-act="borrarStats" data-p="${p}">Borrar estadísticas de ${esc(n)}</button>
+        </section>`;
+    };
+    setScreen('stats', `
+      <main class="screen">
+        <h2>📊 Estadísticas</h2>
+        ${bloque(0)}${bloque(1)}
+        <button class="btn" data-act="home">🏠 Volver</button>
+      </main>`);
   }
 
   /* ---------- acciones (delegación de eventos) ---------- */
@@ -803,6 +1043,13 @@
   const actions = {
     home() { renderHome(); },
     setup() { renderSetup(); },
+    tema(t) {
+      syncNames();
+      const p = +t.dataset.p, v = t.dataset.v, a = cfg.temas[p];
+      if (a.includes(v)) { if (a.length > 1) cfg.temas[p] = a.filter(x => x !== v); }
+      else cfg.temas[p] = TEMA_IDS.filter(x => x === v || a.includes(x));
+      saveCfg(); renderSetup();
+    },
     quitarFoto(t) { syncNames(); delete photos[+t.dataset.p]; store.set('photos', photos); renderSetup(); },
     help() { renderHelp(); },
     editor() { edMsg = ''; renderEditor(false); },
@@ -816,6 +1063,32 @@
     start() { syncNames(); startGame(); },
     go() { playTurn(); },
     rematch() { cfg.first = 'random'; saveCfg(); startGame(); },
+    whatsapp() {
+      if (!G || !G.texto) return;
+      const url = 'https://wa.me/?text=' + encodeURIComponent(G.texto);
+      const w = window.open(url, '_blank', 'noopener');
+      if (!w) location.href = url;
+    },
+    subirNivel(t) { cfg.levels[+t.dataset.p] = +t.dataset.v; saveCfg(); renderFinal(); },
+    stats() { renderStats(); },
+    borrarStats(t) {
+      const n = nameOf(+t.dataset.p);
+      if (!window.confirm('¿Borrar las estadísticas de ' + n + '?')) return;
+      delete stats[n]; store.set('stats', stats); renderStats();
+    },
+    hub() { renderHub(); },
+    repasoLista(t) { const n = nameOf(+t.dataset.p); iniciarRepaso(n, fallosDe(n), 'hub'); },
+    repasoPartida(t) {
+      const p = +t.dataset.p;
+      iniciarRepaso(nameOf(p), G.pl[p].R.filter(x => x.st === 'ko' || x.st === 'pass').map(x => ({ L: x.L, q: x.q })), 'final');
+    },
+    rspeak() { if (RV && RV.queue[0]) { const it = RV.queue[0]; speak((it.q.t === 'c' ? 'Contiene la ' : 'Con la ') + NOMBRE_LETRA[it.L] + '. ' + it.q.q, true); } },
+    rver() { if (RV && !RV.busy && RV.queue[0]) resolverRepaso(false); },
+    rrepetir() { const rv = RV; iniciarRepaso(rv.nombre, rv.quedan.map(x => ({ L: x.L, q: x.q })), rv.volver); },
+    rsalir() {
+      const v = RV && RV.volver; if (RV) clearTimeout(RV.to); stopSpeech(); RV = null;
+      if (v === 'final' && G) renderFinal(); else if (v === 'hub') renderHub(); else renderHome();
+    },
     pasa() { doPass(); },
     pause() { doPause(); },
     resume() { doResume(); },
