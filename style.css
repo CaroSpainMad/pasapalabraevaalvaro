@@ -32,18 +32,18 @@ small { font-weight: 600; opacity: .85; }
 /* ---------- botones ---------- */
 .btn {
   font: inherit; font-weight: 800; color: #fff; cursor: pointer; border: 0; border-radius: 16px; padding: 13px 18px; font-size: 1rem;
-  background: linear-gradient(#4b7dff, #2f55e0); box-shadow: 0 5px 0 #1b2f94, 0 8px 14px rgba(0, 0, 0, .3);
+  background: linear-gradient(#3a62e8, #2f55e0); box-shadow: 0 5px 0 #1b2f94, 0 8px 14px rgba(0, 0, 0, .3);
   transition: transform .08s, box-shadow .08s; min-height: 48px; line-height: 1.15;
 }
 .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #1b2f94; }
-.btn.primary { background: linear-gradient(#ff7ac0, #ff3d8f); box-shadow: 0 5px 0 #a3145b, 0 8px 14px rgba(0, 0, 0, .3); }
-.btn.primary:active { box-shadow: 0 1px 0 #a3145b; }
+.btn.primary { background: linear-gradient(#dc2a78, #c2176a); box-shadow: 0 5px 0 #7d0c3f, 0 8px 14px rgba(0, 0, 0, .3); }
+.btn.primary:active { box-shadow: 0 1px 0 #7d0c3f; }
 .btn.big { font-size: 1.5rem; padding: 16px 30px; min-height: 62px; border-radius: 20px; letter-spacing: .5px; }
 .btn.small { font-size: .9rem; padding: 9px 12px; min-height: 40px; border-radius: 12px; }
 .btn.tiny { font-size: .85rem; padding: 6px 10px; min-height: 36px; border-radius: 10px; }
-.btn.danger { background: linear-gradient(#7a7ab8, #54548f); box-shadow: 0 3px 0 #2c2c5c; }
-.btn.danger.armed { background: linear-gradient(#ff6b78, #e0303f); box-shadow: 0 3px 0 #8e1420; }
-.btn.pasa { background: linear-gradient(#b184ff, #7c3df0); box-shadow: 0 5px 0 #4a1fa8, 0 8px 14px rgba(0, 0, 0, .3); width: 100%; font-size: 1.15rem; }
+.btn.danger { background: linear-gradient(#62629c, #4a4a80); box-shadow: 0 3px 0 #2c2c5c; }
+.btn.danger.armed { background: linear-gradient(#d93a48, #c02433); box-shadow: 0 3px 0 #8e1420; }
+.btn.pasa { background: linear-gradient(#8a50f0, #6a2fe0); box-shadow: 0 5px 0 #4a1fa8, 0 8px 14px rgba(0, 0, 0, .3); width: 100%; font-size: 1.15rem; }
 .btn.pasa:active { box-shadow: 0 1px 0 #4a1fa8; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: 100%; }
 .row > .btn { flex: 1 1 140px; }
@@ -139,7 +139,7 @@ details.card summary { text-align: left; }
 .tools { display: flex; gap: 4px; }
 .tools button { font-size: 1.2rem; background: rgba(255, 255, 255, .14); border: 2px solid var(--line); border-radius: 12px; width: 40px; height: 40px; cursor: pointer; color: #fff; padding: 0; }
 .bar { width: 100%; height: 8px; border-radius: 99px; background: rgba(0, 0, 0, .35); overflow: hidden; flex: none; }
-.bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width .1s linear; }
+.bar i { display: block; height: 100%; width: 100%; transform-origin: left center; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: transform .1s linear; }
 .bar i.low { background: linear-gradient(90deg, var(--orange), var(--red)); }
 .stage { width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; overflow-x: hidden; padding: 16px 10px 8px; }
 
@@ -192,7 +192,7 @@ body.land .game { gap: 6px; }
 
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
 .confetti i { position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 2px; animation: fall linear forwards; }
-@keyframes fall { to { top: 110vh; margin-left: 40px; } }
+@keyframes fall { to { transform: translate(40px, calc(110vh + 20px)); } }
 
 @media (max-width: 380px) { .time { font-size: 1.6rem; padding: 2px 8px; } .tools button { width: 36px; height: 36px; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: .001s !important; animation-iteration-count: 1 !important; } }
@@ -270,3 +270,9 @@ body.land .game { gap: 6px; }
 @keyframes sp-fade { to { opacity: .95; } }
 @keyframes sp-spin { from { transform: rotate(-90deg); } to { transform: rotate(0); } }
 @media (prefers-reduced-motion: reduce) { #splash { display: none; } }
+
+/* móviles estrechos: que los botones del inicio no se partan en dos líneas */
+@media (max-width: 400px) { .row > .btn { padding: 11px 8px; font-size: .92rem; } }
+/* seguro: si el script de la animación de entrada fallara, el telón se oculta solo */
+#splash { animation: sp-auto .01s linear 3.4s forwards; }
+@keyframes sp-auto { to { opacity: 0; visibility: hidden; pointer-events: none; } }

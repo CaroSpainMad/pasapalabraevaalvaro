@@ -584,7 +584,7 @@
             <button type="button" data-act="pause" aria-label="Pausa">⏸️</button>
           </div>
         </header>
-        <div class="bar"><i id="bar" style="width:${(T.left / cfg.time * 100).toFixed(1)}%"></i></div>
+        <div class="bar"><i id="bar" style="transform:scaleX(${(T.left / cfg.time).toFixed(3)})"></i></div>
         <div class="opp">${oppLine()}</div>
         <section class="stage">
           <div class="rosco" id="rosco">${letters}
@@ -633,7 +633,7 @@
     el.textContent = fmt(T.left);
     el.classList.toggle('low', T.left <= 30);
     const bar = document.getElementById('bar');
-    bar.style.width = (T.left / cfg.time * 100) + '%';
+    bar.style.transform = 'scaleX(' + Math.max(0, T.left / cfg.time) + ')';
     bar.classList.toggle('low', T.left <= 30);
     const s = Math.ceil(T.left);
     if (T.left <= 10 && s !== T.lastSec && T.left > 0) { T.lastSec = s; sfx.tick(); }
@@ -892,7 +892,7 @@
           <div class="time" id="rcount">1/${RV.total}</div>
           <div class="tools"><button type="button" data-act="rspeak" aria-label="Repetir la pregunta en voz alta">🔊</button></div>
         </header>
-        <div class="bar"><i id="rbar" style="width:0%"></i></div>
+        <div class="bar"><i id="rbar" style="transform:scaleX(0)"></i></div>
         <section class="stage">
           <div class="rletra" id="rl"></div>
           <div class="panel">
@@ -917,7 +917,7 @@
     RV.busy = false;
     const res = RV.bien + RV.quedan.length;
     document.getElementById('rcount').textContent = Math.min(res + 1, RV.total) + '/' + RV.total;
-    document.getElementById('rbar').style.width = (res / RV.total * 100) + '%';
+    document.getElementById('rbar').style.transform = 'scaleX(' + (res / RV.total) + ')';
     document.getElementById('rl').textContent = it.L;
     document.getElementById('rtag').textContent = (it.q.t === 'c' ? 'Contiene la ' : 'Con la ') + it.L + (it.reps ? ' · segundo intento' : '');
     document.getElementById('rtext').textContent = it.q.q;
