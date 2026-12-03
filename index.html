@@ -18,7 +18,27 @@
 <body>
   <div id="app" aria-live="polite"></div>
   <noscript>Esta app necesita JavaScript para funcionar.</noscript>
+  <div id="splash" aria-hidden="true"><div class="sp-ring"><div class="sp-t"><b>PASAPALABRA</b><small>Eva vs Álvaro</small></div></div></div>
   <script src="preguntas.js"></script>
   <script src="app.js"></script>
+  <script>
+    /* animación de entrada: dura ~2,3 s y se salta con un toque */
+    (function () {
+      var s = document.getElementById('splash'); if (!s) return;
+      try {
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { s.remove(); return; }
+        var ring = s.firstChild, letras = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ'.split('');
+        letras.forEach(function (l, i) {
+          var d = document.createElement('span'); d.className = 'sp-l'; d.textContent = l;
+          d.style.cssText = '--i:' + i + ';--a:' + (i * 360 / letras.length) + 'deg;--r:' + (ring.offsetWidth / 2 - ring.offsetWidth * 0.055) + 'px';
+          ring.insertBefore(d, ring.lastChild);
+        });
+      } catch (e) { /* si algo falla, se oculta sin más */ }
+      var ya = false;
+      function cerrar() { if (ya) return; ya = true; s.classList.add('out'); setTimeout(function () { s.remove(); }, 500); }
+      s.addEventListener('click', cerrar); s.addEventListener('touchstart', cerrar, { passive: true });
+      setTimeout(cerrar, 2400);
+    })();
+  </script>
 </body>
 </html>

@@ -249,3 +249,24 @@ body.land .game { gap: 6px; }
 .sbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--green)); }
 .chip.lf { cursor: default; min-height: 32px; padding: 5px 10px; }
 .center { align-items: center; text-align: center; }
+
+/* ---------- animación de entrada (se ve una vez al abrir la app) ---------- */
+#splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 45%, #3a2aa8 0, #14104a 62%, #0e0f3c 100%); transition: opacity .45s ease, transform .45s ease; }
+#splash.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
+#splash .sp-ring { position: relative; width: min(78vw, 46vh, 360px); aspect-ratio: 1; animation: sp-spin 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+#splash .sp-l { position: absolute; left: 50%; top: 50%; width: 11%; aspect-ratio: 1; margin: -5.5% 0 0 -5.5%; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: min(4.4vw, 2.1vh, 17px); color: var(--ink);
+  background: var(--yellow); box-shadow: 0 3px 0 rgba(0, 0, 0, .3); transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)) scale(0);
+  animation: sp-pop .5s cubic-bezier(.3, 1.6, .5, 1) forwards; animation-delay: calc(var(--i) * 38ms + .15s); }
+#splash .sp-l:nth-child(3n+1) { background: var(--pink); color: #fff; }
+#splash .sp-l:nth-child(3n+2) { background: var(--cyan); }
+#splash .sp-t { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+#splash .sp-t b { font-size: min(6.6vw, 1.55rem); white-space: nowrap; line-height: .95; font-weight: 900; letter-spacing: 1px; text-shadow: 0 4px 0 #a3145b, 0 6px 14px rgba(0, 0, 0, .4);
+  opacity: 0; transform: scale(.3) rotate(-14deg); animation: sp-title .7s cubic-bezier(.3, 1.5, .5, 1) 1s forwards; }
+#splash .sp-t small { margin-top: 10px; font-size: .8rem; color: var(--yellow); letter-spacing: 2px; text-transform: uppercase; opacity: 0; animation: sp-fade .5s ease 1.55s forwards; }
+@keyframes sp-pop { to { transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) rotate(calc(var(--a) * -1)) scale(1); } }
+@keyframes sp-title { to { opacity: 1; transform: scale(1) rotate(-4deg); } }
+@keyframes sp-fade { to { opacity: .95; } }
+@keyframes sp-spin { from { transform: rotate(-90deg); } to { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { #splash { display: none; } }
