@@ -356,7 +356,7 @@
           <p class="msg" id="upMsg" role="status"></p>
         </div>
         ${instalar}
-        <p class="foot" id="bankInfo">Juego familiar inspirado en el rosco de palabras · versión ${VERSION} · ${BANCO.length} preguntas</p>
+        <p class="foot" id="bankInfo">Juego familiar inspirado en el rosco de palabras · banco v${bancoVersion}</p>
       </main>`);
   }
 
@@ -1039,7 +1039,7 @@
         say(nuevas ? `¡Actualizado! ${nuevas} preguntas nuevas (ahora ${BANCO.length}) ✅` : `¡Actualizado! Ahora hay ${BANCO.length} preguntas ✅`, 'good');
       }
       const info = document.getElementById('bankInfo');
-      if (info) info.textContent = `Juego familiar inspirado en el rosco de palabras · versión ${VERSION} · ${BANCO.length} preguntas`;
+      if (info) info.textContent = `Juego familiar inspirado en el rosco de palabras · banco v${bancoVersion}`;
       try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update(); } catch (e) { /* nada */ }
     } catch (e) {
       say('No se pudo actualizar. Inténtalo de nuevo con internet.', 'bad');
