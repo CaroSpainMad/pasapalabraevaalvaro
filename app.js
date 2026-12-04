@@ -24,12 +24,13 @@
     set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
   };
   // temas del rosco: cole = cole y cultura general · dep = deportes · cine = cine y series · mus = música
-  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés
+  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés · cuerpo = cuerpo y salud · geo = geografía · manga = manga y anime
   const TEMAS = [['cole', '📚', 'Cole y cultura'], ['dep', '⚽', 'Deportes'], ['cine', '🎬', 'Cine y series'], ['mus', '🎵', 'Música'],
-    ['jue', '🎮', 'Videojuegos'], ['mat', '➗', 'Cálculo'], ['ing', '🇬🇧', 'Inglés'], ['fra', '🇫🇷', 'Francés']];
+    ['jue', '🎮', 'Videojuegos'], ['mat', '➗', 'Cálculo'], ['ing', '🇬🇧', 'Inglés'], ['fra', '🇫🇷', 'Francés'],
+    ['cuerpo', '🫀', 'Cuerpo y salud'], ['geo', '🌍', 'Geografía'], ['manga', '🎌', 'Manga y anime']];
   const TEMA_IDS = TEMAS.map(t => t[0]);
   const DEFAULTS = { names: ['Eva', 'Álvaro'], levels: [2, 1], time: 180, first: 'random', sound: true, voice: true,
-    temas: [TEMA_IDS.slice(), TEMA_IDS.filter(t => t !== 'fra')] };
+    temas: [TEMA_IDS.filter(t => t !== 'manga'), TEMA_IDS.filter(t => t !== 'fra' && t !== 'cuerpo')] };
   let cfg = Object.assign({}, DEFAULTS, store.get('cfg', {}));
   if (!Array.isArray(cfg.names) || cfg.names.length !== 2) cfg.names = DEFAULTS.names.slice();
   if (!Array.isArray(cfg.levels) || cfg.levels.length !== 2) cfg.levels = DEFAULTS.levels.slice();
@@ -49,6 +50,12 @@
   if (!fallos || typeof fallos !== 'object') fallos = {};
   if (!stats || typeof stats !== 'object') stats = {};
   const saveCfg = () => store.set('cfg', cfg);
+  // temas nuevos (cuerpo, geografía, manga): se activan una sola vez en los ajustes ya guardados; después cada uno los cambia como quiera
+  if (store.get('temasVer', 0) < 2) {
+    const nuevos = [['cuerpo', 'geo'], ['geo', 'manga']];
+    cfg.temas = cfg.temas.map((a, p) => TEMA_IDS.filter(x => a.includes(x) || nuevos[p].includes(x)));
+    store.set('temasVer', 2); saveCfg();
+  }
 
   /* ---------- utilidades ---------- */
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

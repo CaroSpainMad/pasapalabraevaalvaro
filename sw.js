@@ -1,7 +1,7 @@
 /* Service worker: la app funciona sin conexión.
    Estrategia: primero red (siempre la versión más nueva) y, si no hay internet, la copia guardada.
    Si cambias archivos, sube el número de VERSION para renovar la caché. */
-const VERSION = 'pasapalabra-v12';
+const VERSION = 'pasapalabra-v13';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'preguntas.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
