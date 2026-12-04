@@ -349,12 +349,13 @@
         <button class="btn big primary" data-act="setup">¡JUGAR!</button>
         <div class="row">
           <button class="btn" data-act="editor">✏️ Mis preguntas${custom.length ? ' (' + custom.length + ')' : ''}</button>
-          <button class="btn" data-act="help">❓ Cómo se juega</button>
+          <button class="btn" data-act="help">❓ Cómo se juega / Cómo se instala</button>
         </div>
         <div class="row">
           <button class="btn" data-act="stats">📊 Estadísticas</button>
-          ${nFallos() ? `<button class="btn" data-act="hub">🔁 Repasar fallos (${nFallos()})</button>` : ''}
+          <button class="btn" data-act="base">🗂️ Base de datos preguntas</button>
         </div>
+        ${nFallos() ? `<div class="row"><button class="btn" data-act="hub">🔁 Repasar fallos (${nFallos()})</button></div>` : ''}
         <div class="row">
           <button class="btn small" data-act="toggleSound">${cfg.sound ? '🔊 Sonidos: sí' : '🔇 Sonidos: no'}</button>
           <button class="btn small" data-act="toggleVoice">${cfg.voice ? '🗣️ Voz: sí' : '🤐 Voz: no'}</button>
@@ -430,7 +431,7 @@
         </section>
         <section class="card text">
           <p>📲 <b>Instalarla como una app</b>${isStandalone ? ' (¡ya la tenéis instalada!)' : ''}: así se abre a pantalla completa y funciona también sin internet.</p>
-          <details ${isIOS ? 'open' : ''}><summary><b>🍎 iPhone o iPad</b> (hay que usar <b>Safari</b>)</summary>
+          <details open><summary><b>🍎 iPhone o iPad</b> (hay que usar <b>Safari</b>)</summary>
             <ol>
               <li>Abre la dirección de la app en <b>Safari</b> (el navegador azul con la brújula).</li>
               <li>Toca el botón <b>Compartir</b>: el cuadrado con una flecha hacia arriba (abajo en el iPhone, arriba en el iPad).</li>
@@ -438,7 +439,7 @@
               <li>Toca <b>Añadir</b> (arriba a la derecha). Aparecerá el icono en tu pantalla de inicio.</li>
             </ol>
           </details>
-          <details ${!isIOS ? 'open' : ''}><summary><b>🤖 Android</b> (con <b>Chrome</b>)</summary>
+          <details open><summary><b>🤖 Android</b> (con <b>Chrome</b>)</summary>
             <ol>
               <li>Abre la dirección de la app en <b>Chrome</b>.</li>
               <li>Toca los <b>tres puntos ⋮</b> de arriba a la derecha.</li>
@@ -1038,6 +1039,32 @@
       </main>`);
   }
 
+  /* ---------- base de datos de preguntas ---------- */
+  function renderBase() {
+    stopSpeech();
+    const cuenta = {};
+    BANCO.forEach(b => { const t = b.c || 'cole'; (cuenta[t] = cuenta[t] || [0, 0, 0])[0]++; cuenta[t][b.n === 2 ? 2 : 1]++; });
+    const total = BANCO.length + custom.length;
+    const filas = TEMAS.map(([id, ic, nom]) => ({ nom: ic + ' ' + nom, n: (cuenta[id] || [0])[0], n1: (cuenta[id] || [0, 0])[1], n2: (cuenta[id] || [0, 0, 0])[2] }));
+    if (custom.length) filas.push({ nom: '✏️ Propias', n: custom.length, n1: custom.filter(c => c.n !== 2).length, n2: custom.filter(c => c.n === 2).length });
+    filas.sort((a, b) => b.n - a.n);
+    const max = Math.max(1, ...filas.map(f => f.n));
+    const pct = n => total ? (n / total * 100).toFixed(1).replace('.', ',') : '0';
+    setScreen('base', `
+      <main class="screen">
+        <h2>🗂️ Base de datos de preguntas</h2>
+        <section class="card center">
+          <div class="big-n">${total}</div><div class="lab">preguntas en total</div>
+          <p class="hint">Banco v${bancoVersion}: ${BANCO.length}${custom.length ? ' · propias: ' + custom.length : ''}</p>
+        </section>
+        <section class="card">
+          ${filas.map(f => `<div class="srow brow"><span>${esc(f.nom)}</span><div class="sbar"><i style="width:${(f.n / max * 100).toFixed(1)}%"></i></div><b>${f.n} · ${pct(f.n)}%</b></div>
+            <small class="bniv">Nivel 1: ${f.n1} · Nivel 2: ${f.n2}</small>`).join('')}
+        </section>
+        <button class="btn" data-act="home">🏠 Volver</button>
+      </main>`);
+  }
+
   /* ---------- acciones (delegación de eventos) ---------- */
   async function actualizarBanco() {
     const out = document.getElementById('upMsg');
@@ -1117,6 +1144,7 @@
     },
     subirNivel(t) { cfg.levels[+t.dataset.p] = +t.dataset.v; saveCfg(); renderFinal(); },
     stats() { renderStats(); },
+    base() { renderBase(); },
     borrarStats(t) {
       const n = nameOf(+t.dataset.p);
       if (!window.confirm('¿Borrar las estadísticas de ' + n + '?')) return;

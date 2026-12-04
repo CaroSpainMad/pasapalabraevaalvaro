@@ -389,3 +389,7 @@ select.txt { background-image: linear-gradient(45deg, transparent 50%, #5b3be0 5
 .opp.multi { border-radius: 14px; font-size: .78rem; line-height: 1.5; }
 .opp .oo { white-space: nowrap; }
 .btn.addj { width: 100%; }
+
+/* base de datos de preguntas */
+.brow { grid-template-columns: 9em 1fr 6.2em; margin-top: 8px; }
+.bniv { display: block; opacity: .7; font-size: .72rem; margin: 1px 0 0 2px; }
