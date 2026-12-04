@@ -32,10 +32,15 @@
   const DEFAULTS = { names: ['Eva', 'Álvaro'], levels: [2, 1], time: 180, first: 'random', sound: true, voice: true,
     temas: [TEMA_IDS.filter(t => t !== 'manga'), TEMA_IDS.filter(t => t !== 'fra' && t !== 'cuerpo')] };
   let cfg = Object.assign({}, DEFAULTS, store.get('cfg', {}));
-  if (!Array.isArray(cfg.names) || cfg.names.length !== 2) cfg.names = DEFAULTS.names.slice();
-  if (!Array.isArray(cfg.levels) || cfg.levels.length !== 2) cfg.levels = DEFAULTS.levels.slice();
-  if (!Array.isArray(cfg.temas) || cfg.temas.length !== 2 || cfg.temas.some(a => !Array.isArray(a) || !a.some(t => TEMA_IDS.includes(t)))) cfg.temas = DEFAULTS.temas.map(a => a.slice());
-  cfg.temas = cfg.temas.map(a => a.filter(t => TEMA_IDS.includes(t)));
+  const MAXJ = 6;
+  const defTemas = p => (DEFAULTS.temas[p] ? DEFAULTS.temas[p].slice() : TEMA_IDS.filter(t => t !== 'fra' && t !== 'cuerpo'));
+  if (!Array.isArray(cfg.names) || cfg.names.length < 2 || cfg.names.length > MAXJ) cfg.names = DEFAULTS.names.slice();
+  cfg.names = cfg.names.map(n => String(n == null ? '' : n).slice(0, 12));
+  cfg.levels = cfg.names.map((_, p) => (Array.isArray(cfg.levels) && (cfg.levels[p] === 1 || cfg.levels[p] === 2)) ? cfg.levels[p] : (DEFAULTS.levels[p] || 1));
+  cfg.temas = cfg.names.map((_, p) => {
+    const a = Array.isArray(cfg.temas) && Array.isArray(cfg.temas[p]) ? cfg.temas[p].filter(t => TEMA_IDS.includes(t)) : [];
+    return a.length ? a : defTemas(p);
+  });
   const bancoGuardado = store.get('bank', null);
   if (bancoGuardado && bancoGuardado.v > bancoVersion && validarBanco(bancoGuardado.items)) {
     BANCO.splice(0, BANCO.length, ...bancoGuardado.items);
@@ -53,7 +58,7 @@
   // temas nuevos (cuerpo, geografía, manga): se activan una sola vez en los ajustes ya guardados; después cada uno los cambia como quiera
   if (store.get('temasVer', 0) < 2) {
     const nuevos = [['cuerpo', 'geo'], ['geo', 'manga']];
-    cfg.temas = cfg.temas.map((a, p) => TEMA_IDS.filter(x => a.includes(x) || nuevos[p].includes(x)));
+    cfg.temas = cfg.temas.map((a, p) => TEMA_IDS.filter(x => a.includes(x) || (nuevos[p] || []).includes(x)));
     store.set('temasVer', 2); saveCfg();
   }
 
@@ -290,6 +295,8 @@
   }
 
   const nameOf = p => cfg.names[p] || ('Jugador ' + (p + 1));
+  const PL = () => cfg.names.map((_, p) => p);   // índices de todos los jugadores
+  const nextP = p => { const o = G.order, i = o.indexOf(p); for (let k = 1; k < o.length; k++) { const q = o[(i + k) % o.length]; if (!G.pl[q].done) return q; } return null; };   // siguiente jugador que aún no ha terminado
 
   /* ---------- fotos de los jugadores (se guardan solo en este dispositivo) ---------- */
   let photos = store.get('photos', {});
@@ -326,8 +333,8 @@
 
   function renderHome() {
     stopAll();
-    const w0 = wins[nameOf(0)] || 0, w1 = wins[nameOf(1)] || 0;
-    const marcador = (w0 || w1) ? `<p class="record">🏆 Victorias: <b>${esc(nameOf(0))}</b> ${w0} · <b>${esc(nameOf(1))}</b> ${w1}</p>` : '';
+    const marcador = PL().some(p => wins[nameOf(p)]) ? `<p class="record">🏆 Victorias: ${PL().map(p => `<b>${esc(nameOf(p))}</b> ${wins[nameOf(p)] || 0}`).join(' · ')}</p>` : '';
+    const multi = cfg.names.length > 2;
     let instalar = '';
     if (!isStandalone) {
       if (deferredInstall) instalar = `<button class="btn small" data-act="install">📲 Instalar en este dispositivo</button>`;
@@ -336,7 +343,8 @@
     setScreen('home', `
       <main class="screen home">
         <div class="logo-ring">${ringHTML()}<div class="logo-center"><h1>PASA<br>PALABRA</h1><p>para campeones</p></div></div>
-        <p class="vs">${foto(0) ? avatarHTML(0, 'md') : ''}<b>${esc(nameOf(0))}</b><span>VS</span><b>${esc(nameOf(1))}</b>${foto(1) ? avatarHTML(1, 'md') : ''}</p>
+        ${multi ? `<p class="vs multi">${PL().map(p => `<b>${esc(nameOf(p))}</b>`).join('<span>VS</span>')}</p>`
+          : `<p class="vs">${foto(0) ? avatarHTML(0, 'md') : ''}<b>${esc(nameOf(0))}</b><span>VS</span><b>${esc(nameOf(1))}</b>${foto(1) ? avatarHTML(1, 'md') : ''}</p>`}
         ${marcador}
         <button class="btn big primary" data-act="setup">¡JUGAR!</button>
         <div class="row">
@@ -356,7 +364,7 @@
           <p class="msg" id="upMsg" role="status"></p>
         </div>
         ${instalar}
-        <p class="foot" id="bankInfo">Juego familiar inspirado en el rosco de palabras · banco v${bancoVersion}</p>
+        <p class="foot" id="bankInfo">Pasapalabra en familia¡¡¡ - versión ${bancoVersion} - ${BANCO.length} preguntas</p>
       </main>`);
   }
 
@@ -365,6 +373,7 @@
   }
 
   function renderSetup() {
+    const n = cfg.names.length;
     const lvl = [[1, 'Nivel 1<small>10-11 años</small>'], [2, 'Nivel 2<small>12-13 años</small>']];
     const card = p => `
       <section class="card">
@@ -383,16 +392,18 @@
         ${seg(lvl, cfg.levels[p], 'level', `data-p="${p}"`)}
         <span class="lbl">Temas de su rosco <small>(${cfg.temas[p].length} de ${TEMAS.length})</small></span>
         <div class="chips">${TEMAS.map(([id, ic, nom]) => `<button type="button" class="chip ${cfg.temas[p].includes(id) ? 'on' : ''}" data-act="tema" data-p="${p}" data-v="${id}">${ic} ${nom}</button>`).join('')}</div>
+        ${p === n - 1 && n > 2 ? `<button type="button" class="btn tiny danger" data-act="quitarJugador">🗑️ Quitar a ${esc(nameOf(p))}</button>` : ''}
       </section>`;
     setScreen('setup', `
       <main class="screen setup">
-        <h2>Preparar el duelo</h2>
-        ${card(0)}${card(1)}
+        <h2>${n > 2 ? 'Preparar la partida' : 'Preparar el duelo'}</h2>
+        ${PL().map(card).join('')}
+        ${n < MAXJ ? '<button type="button" class="btn addj" data-act="addJugador">➕ Añadir jugador</button>' : ''}
         <section class="card">
           <span class="lbl">Tiempo para cada rosco</span>
           ${seg([[150, '2:30'], [180, '3:00'], [240, '4:00']], cfg.time, 'time')}
           <span class="lbl">¿Quién empieza?</span>
-          ${seg([['random', '🎲 Al azar'], [0, esc(nameOf(0))], [1, esc(nameOf(1))]], cfg.first, 'first')}
+          ${seg([['random', '🎲 Al azar']].concat(PL().map(p => [p, esc(nameOf(p))])), cfg.first, 'first')}
         </section>
         <div class="row">
           <button class="btn" data-act="home">← Volver</button>
@@ -408,10 +419,11 @@
         <section class="card text">
           <p>🎯 Cada jugador tiene su <b>rosco de 25 letras</b> y su <b>propio reloj</b>, que solo corre mientras juega.</p>
           <p>🗣️ Se lee una definición. Escribe la palabra que <b>empieza por</b> esa letra (o la que la <b>contiene</b>, cuando lo diga). No hace falta poner tildes.</p>
-          <p>✅ Si aciertas, la letra se pone <b style="color:var(--green)">verde</b>. ❌ Si fallas, se pone <b style="color:var(--red)">roja</b>, no se puede repetir y <b>el turno pasa al otro jugador</b>.</p>
-          <p>⏭️ ¿No lo sabes? Pulsa <b>PASAPALABRA</b> (o escribe «pasapalabra»): la letra queda para más tarde y <b>el turno pasa al otro jugador, que continúa donde lo dejó</b>.</p>
-          <p>⏱️ Si a uno se le acaba el tiempo o completa su rosco, el otro sigue solo hasta terminar el suyo.</p>
+          <p>✅ Si aciertas, la letra se pone <b style="color:var(--green)">verde</b>. ❌ Si fallas, se pone <b style="color:var(--red)">roja</b>, no se puede repetir y <b>el turno pasa al siguiente jugador</b>.</p>
+          <p>⏭️ ¿No lo sabes? Pulsa <b>PASAPALABRA</b> (o escribe «pasapalabra»): la letra queda para más tarde y <b>el turno pasa al siguiente jugador, que continúa donde lo dejó</b>.</p>
+          <p>⏱️ Si a uno se le acaba el tiempo o completa su rosco, los demás siguen hasta terminar el suyo.</p>
           <p>🏆 Gana quien tenga <b>más aciertos</b>. Si empatan, gana quien tenga menos fallos.</p>
+          <p>➕ Podéis jugar de <b>2 a 6 personas</b>: en <b>Preparar el duelo</b> pulsa <b>Añadir jugador</b>. Los turnos van en círculo.</p>
           <p>🔄 En la pantalla de inicio, <b>Actualizar preguntas</b> descarga las preguntas nuevas cuando se hayan añadido (hace falta internet).</p>
           <p>📷 En <b>Preparar el duelo</b> cada jugador puede poner su <b>foto</b> (de la galería o con la cámara). Se queda solo en este dispositivo.</p>
           <p>✏️ En <b>Mis preguntas</b> podéis inventar vuestras propias definiciones: aparecerán en el rosco con preferencia.</p>
@@ -517,14 +529,18 @@
 
   function startGame() {
     cfg.names = cfg.names.map((n, i) => (n || '').trim() || ('Jugador ' + (i + 1)));
-    if (key(cfg.names[0]) === key(cfg.names[1])) cfg.names[1] += ' 2';
+    cfg.names.forEach((n, i) => { if (cfg.names.slice(0, i).some(m => key(m) === key(n))) cfg.names[i] = n + ' ' + (i + 1); });
     saveCfg();
     audioUnlock();
-    const order = cfg.first === 'random' ? (Math.random() < .5 ? [0, 1] : [1, 0]) : (String(cfg.first) === '0' ? [0, 1] : [1, 0]);
+    const n = cfg.names.length;
+    let order = PL();
+    const f = cfg.first === 'random' ? -1 : +cfg.first;
+    if (f >= 0 && f < n) order = order.map((_, k) => (f + k) % n);
+    else for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     const used = new Set();
-    const roscos = [null, null];
+    const roscos = [];
     order.forEach(p => { roscos[p] = buildRosco(cfg.levels[p], used, cfg.temas[p]); roscos[p].forEach(x => used.add(x.q.id)); });
-    G = { order, active: order[0], pl: [0, 1].map(p => ({ R: roscos[p], idx: -1, left: cfg.time, done: false, reason: null })) };
+    G = { order, active: order[0], pl: PL().map(p => ({ R: roscos[p], idx: -1, left: cfg.time, done: false, reason: null })) };
     renderIntro();
   }
 
@@ -532,20 +548,21 @@
     const p = G.active;
     setScreen('intro', `
       <main class="screen intro">
-        <p class="kicker">Empieza el duelo</p>
+        <p class="kicker">${G.pl.length > 2 ? 'Empieza la partida' : 'Empieza el duelo'}</p>
         ${avatarHTML(p, 'xl')}
         <div class="bigname">${esc(nameOf(p))}</div>
         <section class="card text center">
           <p>Cada uno tiene su rosco de <b>25 letras</b> y su propio reloj de <b>${fmt(cfg.time)}</b>, que solo corre mientras juega.</p>
-          <p>Cuando uno pulse <b>PASAPALABRA</b>, el turno pasa al otro, que sigue donde lo dejó.</p>
-          <p class="hint">Dale el dispositivo a ${esc(nameOf(p))}. ¡Que el otro no mire!</p>
+          <p>Cuando uno pulse <b>PASAPALABRA</b> o falle, el turno pasa ${G.pl.length > 2 ? 'al siguiente jugador' : 'al otro'}, que sigue donde lo dejó.</p>
+          ${G.pl.length > 2 ? `<p>Orden de turnos: <b>${G.order.map(q => esc(nameOf(q))).join(' → ')}</b></p>` : ''}
+          <p class="hint">Dale el dispositivo a ${esc(nameOf(p))}. ¡${G.pl.length > 2 ? 'Que los demás no miren' : 'Que el otro no mire'}!</p>
         </section>
         <button class="btn big primary" data-act="go">¡EMPEZAR!</button>
       </main>`);
   }
 
   function miniBoard() {
-    return [0, 1].map(p => {
+    return PL().map(p => {
       const S = G.pl[p];
       const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
       const rest = S.R.length - ok - ko;
@@ -555,23 +572,26 @@
 
   function renderRelay(msg) {
     const p = G.active, S = G.pl[p];
-    const sub = G.pl[1 - p].done ? 'Sigue solo con su reloj' : (S.idx < 0 ? 'Empieza su rosco' : 'Continúa donde lo dejó');
+    const sub = nextP(p) === null ? 'Sigue solo con su reloj' : (S.idx < 0 ? 'Empieza su rosco' : 'Continúa donde lo dejó');
     setScreen('relay', `
       <main class="screen intro relay">
         <p class="kicker">${esc(msg)}</p>
         ${avatarHTML(p, 'xl')}
         <div class="bigname">${esc(nameOf(p))}</div>
         <p class="vs-small">${sub}</p>
-        <div class="miniboard">${miniBoard()}</div>
+        <div class="miniboard ${G.pl.length > 2 ? 'multi' : ''}">${miniBoard()}</div>
         <p class="hint">Pásale el dispositivo a ${esc(nameOf(p))}.</p>
         <button class="btn big primary" data-act="go">¡LISTO!</button>
       </main>`);
   }
 
   function oppLine() {
-    const o = 1 - T.p, S = G.pl[o];
-    const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
-    return `${foto(o) ? avatarHTML(o, 'sm') + ' ' : ''}${esc(nameOf(o))}: <b class="s-ok">✓ ${ok}</b> <b class="s-ko">✗ ${ko}</b> · ⏱ ${fmt(S.left)}${S.done ? ' · terminado' : ''}`;
+    const cuenta = o => { const S = G.pl[o]; return { ok: S.R.filter(x => x.st === 'ok').length, ko: S.R.filter(x => x.st === 'ko').length, S }; };
+    if (G.pl.length > 2) {
+      return PL().filter(o => o !== T.p).map(o => { const c = cuenta(o); return `<span class="oo">${esc(nameOf(o))} <b class="s-ok">✓${c.ok}</b> <b class="s-ko">✗${c.ko}</b> ⏱${fmt(c.S.left)}${c.S.done ? ' ✔' : ''}</span>`; }).join(' · ');
+    }
+    const o = 1 - T.p, c = cuenta(o), S = c.S;
+    return `${foto(o) ? avatarHTML(o, 'sm') + ' ' : ''}${esc(nameOf(o))}: <b class="s-ok">✓ ${c.ok}</b> <b class="s-ko">✗ ${c.ko}</b> · ⏱ ${fmt(S.left)}${S.done ? ' · terminado' : ''}`;
   }
 
   function renderGame() {
@@ -592,7 +612,7 @@
           </div>
         </header>
         <div class="bar"><i id="bar" style="transform:scaleX(${(T.left / cfg.time).toFixed(3)})"></i></div>
-        <div class="opp">${oppLine()}</div>
+        <div class="opp ${G.pl.length > 2 ? 'multi' : ''}">${oppLine()}</div>
         <section class="stage">
           <div class="rosco" id="rosco">${letters}
             <div class="rcenter"><div class="cl" id="cl"></div><div class="ct" id="ct"></div><div class="cs"><span class="s-ok">✓ <i id="nOk">0</i></span><span class="s-ko">✗ <i id="nKo">0</i></span></div></div>
@@ -717,7 +737,7 @@
         clockResume();
         const quedan = T.R.some(x => x.st === 'pend' || x.st === 'pass');
         // al fallar, el turno pasa al otro jugador (si el otro aún juega y quedan letras)
-        if (quedan && !G.pl[1 - T.p].done) return endSegment('fail');
+        if (quedan && nextP(T.p) !== null) return endSegment('fail');
         nextLetter();
       }, 2300);
     }
@@ -729,7 +749,7 @@
     it.st = 'pass';
     sfx.pass();
     paint(T.idx);
-    if (!G.pl[1 - T.p].done) return endSegment('pass');
+    if (nextP(T.p) !== null) return endSegment('pass');
     nextLetter();
   }
 
@@ -752,7 +772,7 @@
     if (!T) return;
     clearInterval(T.iv); T.to.forEach(clearTimeout);
     stopSpeech(); keepAwake(false);
-    const p = T.p, S = G.pl[p], o = 1 - p;
+    const p = T.p, S = G.pl[p], o = nextP(p);
     S.idx = T.idx;
     S.left = reason === 'time' ? 0 : Math.max(0, (T.endAt - performance.now()) / 1000);
     T = null;
@@ -762,7 +782,7 @@
     }
     S.done = true; S.reason = reason;
     const perfect = S.R.every(x => x.st === 'ok');
-    if (G.pl[o].done) return renderFinal();
+    if (o === null) return renderFinal();
     G.active = o;
     renderRelay(reason === 'time' ? '¡Se acabó el tiempo de ' + nameOf(p) + '!' : (perfect ? '¡' + nameOf(p) + ' ha hecho el rosco perfecto!' : nameOf(p) + ' ha completado su rosco'));
     if (reason === 'time') sfx.end(); else if (perfect) { sfx.win(); confetti(); } else sfx.ok();
@@ -774,14 +794,14 @@
     return { ok, ko, rest: S.R.length - ok - ko, left: S.reason === 'done' ? Math.ceil(S.left) : 0 };
   }
 
-  function registrarPartida(win) {
-    [0, 1].forEach(p => {
+  function registrarPartida(win, tie) {
+    PL().forEach(p => {
       const n = nameOf(p), S = G.pl[p];
       const st = stats[n] = stats[n] || { g: 0, w: 0, e: 0, ok: 0, ko: 0, best: 0, racha: 0, mejorRacha: 0, temas: {}, letras: {}, hist: [] };
       const ok = S.R.filter(x => x.st === 'ok').length, ko = S.R.filter(x => x.st === 'ko').length;
       st.g++; st.ok += ok; st.ko += ko; st.best = Math.max(st.best, ok);
       if (win === p) { st.w++; st.racha++; st.mejorRacha = Math.max(st.mejorRacha, st.racha); }
-      else if (win < 0) st.e++;
+      else if (win < 0 && tie.includes(p)) st.e++;
       else st.racha = 0;
       S.R.forEach(x => {
         if (x.st !== 'ok' && x.st !== 'ko') return;
@@ -815,25 +835,28 @@
 
   function renderFinal() {
     stopSpeech();
-    const [a, b] = [resumen(0), resumen(1)];
-    let win = -1;
-    if (a.ok !== b.ok) win = a.ok > b.ok ? 0 : 1;
-    else if (a.ko !== b.ko) win = a.ko < b.ko ? 0 : 1;
+    const n = G.pl.length, res = PL().map(resumen);
+    // clasificación: más aciertos y, a igualdad, menos fallos
+    const rank = PL().sort((x, y) => (res[y].ok - res[x].ok) || (res[x].ko - res[y].ko));
+    const tie = rank.filter(p => res[p].ok === res[rank[0]].ok && res[p].ko === res[rank[0]].ko);
+    const win = tie.length === 1 ? rank[0] : -1;
+    const listaTie = tie.map(nameOf);
+    const titulo = win >= 0 ? '¡Gana ' + nameOf(win) + '!' : (tie.length === n ? '¡Empate!' : '¡Empatan ' + listaTie.slice(0, -1).join(', ') + ' y ' + listaTie[listaTie.length - 1] + '!');
+    const orden = n === 2 ? [0, 1] : rank;
     const primera = !G.registrada;
     if (primera) {
       G.registrada = true;
       if (win >= 0) { wins[nameOf(win)] = (wins[nameOf(win)] || 0) + 1; store.set('wins', wins); }
-      registrarPartida(win);
+      registrarPartida(win, tie);
       const url = location.origin + location.pathname.replace(/index\.html$/, '');
-      G.texto = `🏆 PASAPALABRA · ${win >= 0 ? '¡Gana ' + nameOf(win) + '!' : '¡Empate!'}\n` +
-        `${nameOf(0)}: ${a.ok} ✅ · ${a.ko} ❌\n${nameOf(1)}: ${b.ok} ✅ · ${b.ko} ❌\n¿Os atrevéis a jugar? ${url}`;
+      G.texto = `🏆 PASAPALABRA · ${titulo}\n` + orden.map(p => `${nameOf(p)}: ${res[p].ok} ✅ · ${res[p].ko} ❌`).join('\n') + `\n¿Os atrevéis a jugar? ${url}`;
     }
     const col = p => {
-      const r = resumen(p);
+      const r = res[p];
       const det = G.pl[p].R.map(x => `<li class="${x.st}"><b>${x.L}</b><span class="ra">${x.st === 'ok' ? '✅' : x.st === 'ko' ? '❌' : '⏳'} ${esc(x.q.a)}</span><small class="rq">${esc(x.q.q)}</small></li>`).join('');
       const malas = G.pl[p].R.filter(x => x.st === 'ko' || x.st === 'pass').length;
       return `
-        <section class="res ${win === p ? 'winner' : ''}">
+        <section class="res ${win === p || (tie.length < n && tie.includes(p)) ? 'winner' : ''}">
           ${win === p ? '<div class="crown">👑</div>' : ''}
           ${avatarHTML(p, 'md')}
           <h3>${esc(nameOf(p))}</h3>
@@ -843,13 +866,13 @@
           ${malas ? `<button class="btn small" data-act="repasoPartida" data-p="${p}">🔁 Repasar fallos (${malas})</button>` : ''}
         </section>`;
     };
-    const sugs = [0, 1].map(p => ({ p, s: sugNivel(p) })).filter(x => x.s).map(({ p, s: sg }) =>
+    const sugs = PL().map(p => ({ p, s: sugNivel(p) })).filter(x => x.s).map(({ p, s: sg }) =>
       `<div class="sug"><p>${esc(sg.txt)}</p><button class="btn small" data-act="subirNivel" data-p="${p}" data-v="${sg.a}">Pasar al Nivel ${sg.a}</button></div>`).join('');
     setScreen('final', `
       <main class="screen final">
         <div class="emoji">${win >= 0 ? '🏆' : '🤝'}</div>
-        <h2>${win >= 0 ? '¡Gana ' + esc(nameOf(win)) + '!' : '¡Empate!'}</h2>
-        <div class="duel">${col(0)}${col(1)}</div>
+        <h2>${esc(titulo)}</h2>
+        <div class="duel ${n > 2 ? 'multi' : ''}">${orden.map(col).join('')}</div>
         ${sugs}
         <button class="btn whats" data-act="whatsapp">💬 Enviar resultado por WhatsApp</button>
         <div class="row">
@@ -864,7 +887,7 @@
   let RV = null;
   const buscarQ = id => BANCO.find(b => b.id === id) || custom.find(c => c.id === id) || null;
   const fallosDe = n => (fallos[n] || []).map(buscarQ).filter(Boolean).map(q => ({ L: q.l, q }));
-  const nFallos = () => fallosDe(nameOf(0)).length + fallosDe(nameOf(1)).length;
+  const nFallos = () => PL().reduce((t, p) => t + fallosDe(nameOf(p)).length, 0);
   function quitarFallo(n, id) { fallos[n] = (fallos[n] || []).filter(x => x !== id); store.set('fallos', fallos); }
 
   function renderHub() {
@@ -879,7 +902,7 @@
       <main class="screen">
         <h2>Repasar fallos</h2>
         <p class="hint">Aquí están las preguntas que falló o pasó cada uno. Sin reloj y sin prisa: cuando aciertes una a la primera, sale de la lista.</p>
-        ${fila(0)}${fila(1)}
+        ${PL().map(fila).join('')}
         <button class="btn" data-act="home">🏠 Volver</button>
       </main>`);
   }
@@ -1010,7 +1033,7 @@
     setScreen('stats', `
       <main class="screen">
         <h2>📊 Estadísticas</h2>
-        ${bloque(0)}${bloque(1)}
+        ${PL().map(bloque).join('')}
         <button class="btn" data-act="home">🏠 Volver</button>
       </main>`);
   }
@@ -1039,7 +1062,7 @@
         say(nuevas ? `¡Actualizado! ${nuevas} preguntas nuevas (ahora ${BANCO.length}) ✅` : `¡Actualizado! Ahora hay ${BANCO.length} preguntas ✅`, 'good');
       }
       const info = document.getElementById('bankInfo');
-      if (info) info.textContent = `Juego familiar inspirado en el rosco de palabras · banco v${bancoVersion}`;
+      if (info) info.textContent = `Pasapalabra en familia¡¡¡ - versión ${bancoVersion} - ${BANCO.length} preguntas`;
       try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) reg.update(); } catch (e) { /* nada */ }
     } catch (e) {
       say('No se pudo actualizar. Inténtalo de nuevo con internet.', 'bad');
@@ -1055,6 +1078,22 @@
       const p = +t.dataset.p, v = t.dataset.v, a = cfg.temas[p];
       if (a.includes(v)) { if (a.length > 1) cfg.temas[p] = a.filter(x => x !== v); }
       else cfg.temas[p] = TEMA_IDS.filter(x => x === v || a.includes(x));
+      saveCfg(); renderSetup();
+    },
+    addJugador() {
+      syncNames();
+      const n = cfg.names.length; if (n >= MAXJ) return;
+      cfg.names.push('Jugador ' + (n + 1)); cfg.levels.push(1); cfg.temas.push(defTemas(n));
+      saveCfg(); renderSetup();
+      window.scrollTo(0, document.body.scrollHeight);
+    },
+    quitarJugador() {
+      syncNames();
+      const n = cfg.names.length; if (n <= 2) return;
+      if (!window.confirm('¿Quitar a ' + nameOf(n - 1) + ' de la partida?')) return;
+      cfg.names.pop(); cfg.levels.pop(); cfg.temas.pop();
+      delete photos[n - 1]; store.set('photos', photos);
+      if (cfg.first !== 'random' && +cfg.first >= cfg.names.length) cfg.first = 'random';
       saveCfg(); renderSetup();
     },
     quitarFoto(t) { syncNames(); delete photos[+t.dataset.p]; store.set('photos', photos); renderSetup(); },

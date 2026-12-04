@@ -377,3 +377,15 @@ select.txt { background-image: linear-gradient(45deg, transparent 50%, #5b3be0 5
 .btn { box-shadow: 0 5px 0 #1b2f94, 0 8px 14px rgba(60, 40, 150, .3); }
 .btn.primary { box-shadow: 0 5px 0 #7d0c3f, 0 8px 14px rgba(60, 40, 150, .3); }
 .confetti { z-index: 100; }
+
+/* ===== varios jugadores (2 a 6) ===== */
+.seg { flex-wrap: wrap; }
+.vs.multi { flex-wrap: wrap; justify-content: center; gap: 8px 10px; font-size: 1.25rem; text-align: center; }
+.record { text-align: center; line-height: 1.5; }
+.miniboard.multi { flex-wrap: wrap; }
+.miniboard.multi .mb { flex: 1 1 30%; }
+.duel.multi { flex-wrap: wrap; }
+.duel.multi .res { flex: 1 1 44%; }
+.opp.multi { border-radius: 14px; font-size: .78rem; line-height: 1.5; }
+.opp .oo { white-space: nowrap; }
+.btn.addj { width: 100%; }
