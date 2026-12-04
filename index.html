@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="fiesta" aria-hidden="true"></div>
   <div id="app" aria-live="polite"></div>
   <noscript>Esta app necesita JavaScript para funcionar.</noscript>
   <div id="splash" aria-hidden="true">
@@ -30,6 +31,22 @@
     <div class="sp-vs"><span class="sp-eva">Eva</span><span class="sp-v">VS</span><span class="sp-alv">Álvaro</span></div>
     <div class="sp-hint">Toca para empezar</div>
   </div>
+  <script>
+    /* fondo alegre: formas de colores que suben despacio (no molestan al jugar) */
+    (function () {
+      try {
+        var f = document.getElementById('fiesta'), tipos = ['c', 'r', 'q', 't', 's', 'c', 'r', 's'],
+            cols = ['#ff4fa3', '#ffd93d', '#31d7ff', '#2ee66b', '#ff8a3d', '#ffffff', '#9a5cff'];
+        for (var k = 0; k < 20; k++) {
+          var e = document.createElement('i'), z = 16 + Math.random() * 34;
+          e.className = tipos[k % tipos.length];
+          e.style.cssText = 'left:' + (Math.random() * 96) + '%;width:' + z + 'px;height:' + z + 'px;--k:' + cols[(k * 3) % cols.length] +
+            ';--t:' + (22 + Math.random() * 20) + 's;--d:-' + (Math.random() * 40) + 's;--sw:' + ((Math.random() - 0.5) * 90) + 'px;--y:' + (Math.random() * 100) + '%';
+          f.appendChild(e);
+        }
+      } catch (e2) { /* sin formas, solo el degradado */ }
+    })();
+  </script>
   <script src="preguntas.js"></script>
   <script src="app.js"></script>
   <script>
