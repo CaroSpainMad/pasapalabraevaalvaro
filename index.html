@@ -18,26 +18,63 @@
 <body>
   <div id="app" aria-live="polite"></div>
   <noscript>Esta app necesita JavaScript para funcionar.</noscript>
-  <div id="splash" aria-hidden="true"><div class="sp-ring"><div class="sp-t"><b>PASAPALABRA</b><small>Eva vs Álvaro</small></div></div></div>
+  <div id="splash" aria-hidden="true">
+    <div class="sp-aur a1"></div><div class="sp-aur a2"></div><div class="sp-aur a3"></div>
+    <div class="sp-stars"></div>
+    <i class="sp-shoot s1"></i><i class="sp-shoot s2"></i><i class="sp-shoot s3"></i>
+    <div class="sp-ring">
+      <div class="sp-spin"></div>
+      <div class="sp-t"><div class="sp-star">★</div><b class="sp-title">PASAPALABRA</b></div>
+      <div class="sp-burst"></div>
+    </div>
+    <div class="sp-vs"><span class="sp-eva">Eva</span><span class="sp-v">VS</span><span class="sp-alv">Álvaro</span></div>
+    <div class="sp-hint">Toca para empezar</div>
+  </div>
   <script src="preguntas.js"></script>
   <script src="app.js"></script>
   <script>
-    /* animación de entrada: dura ~2,3 s y se salta con un toque */
+    /* portada animada: ~5 s, se salta con un toque */
     (function () {
       var s = document.getElementById('splash'); if (!s) return;
+      var ya = false;
+      function cerrar() { if (ya) return; ya = true; s.classList.add('out'); setTimeout(function () { s.remove(); }, 550); }
       try {
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { s.remove(); return; }
-        var ring = s.firstChild, letras = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ'.split('');
+        var rnd = Math.random, W = Math.max(window.innerWidth, window.innerHeight), k, e;
+        var st = s.querySelector('.sp-stars');
+        for (k = 0; k < 46; k++) {
+          e = document.createElement('i'); var z = 2 + rnd() * 3;
+          e.style.cssText = 'left:' + (rnd() * 100) + '%;top:' + (rnd() * 100) + '%;width:' + z + 'px;height:' + z + 'px;--d:' + (1.2 + rnd() * 2) + 's;--dl:' + (rnd() * 2) + 's';
+          st.appendChild(e);
+        }
+        var sp = s.querySelector('.sp-spin'), letras = 'ABCDEFGHIJLMNÑOPQRSTUVXYZ'.split('');
         letras.forEach(function (l, i) {
-          var d = document.createElement('span'); d.className = 'sp-l'; d.textContent = l;
-          d.style.cssText = '--i:' + i + ';--a:' + (i * 360 / letras.length) + 'deg;--r:' + (ring.offsetWidth / 2 - ring.offsetWidth * 0.055) + 'px';
-          ring.insertBefore(d, ring.lastChild);
+          var a = i * 2 * Math.PI / letras.length, b = a + 2.4, far = W * (0.6 + rnd() * 0.3);
+          var d = document.createElement('span'); d.className = 'sp-l';
+          d.style.cssText = 'left:' + (50 + 44.5 * Math.sin(a)) + '%;top:' + (50 - 44.5 * Math.cos(a)) + '%;--i:' + i +
+            ';--fx:' + (Math.sin(b) * far) + 'px;--fy:' + (-Math.cos(b) * far) + 'px;--fr:' + (rnd() * 720 - 360) + 'deg';
+          d.innerHTML = '<span class="sp-r"><span class="sp-b">' + l + '</span></span>';
+          sp.appendChild(d);
         });
-      } catch (e) { /* si algo falla, se oculta sin más */ }
-      var ya = false;
-      function cerrar() { if (ya) return; ya = true; s.classList.add('out'); setTimeout(function () { s.remove(); }, 500); }
+        var t = s.querySelector('.sp-title'); t.textContent = '';
+        'PASAPALABRA'.split('').forEach(function (c, i) { var x = document.createElement('span'); x.textContent = c; x.style.setProperty('--i', i); t.appendChild(x); });
+        try { /* nombres de los jugadores si ya se cambiaron en los ajustes */
+          var cfg = JSON.parse(localStorage.getItem('pp_cfg') || 'null');
+          if (cfg && cfg.names && cfg.names[0] && cfg.names[1]) {
+            s.querySelector('.sp-eva').textContent = String(cfg.names[0]).slice(0, 12);
+            s.querySelector('.sp-alv').textContent = String(cfg.names[1]).slice(0, 12);
+          }
+        } catch (e2) { /* se quedan Eva y Álvaro */ }
+        var bu = s.querySelector('.sp-burst'), cols = ['#ff4fa3', '#ffd93d', '#31d7ff', '#2ee66b', '#9a5cff', '#fff'];
+        for (k = 0; k < 72; k++) {
+          var an = rnd() * 2 * Math.PI, di = 80 + rnd() * Math.min(W * 0.45, 300);
+          e = document.createElement('i');
+          e.style.cssText = 'background:' + cols[k % cols.length] + ';--x:' + (Math.cos(an) * di) + 'px;--y:' + (Math.sin(an) * di) + 'px;--r:' + (rnd() * 900 - 450) + 'deg';
+          bu.appendChild(e);
+        }
+      } catch (err) { /* si algo falla, el telón se oculta sin más */ }
       s.addEventListener('click', cerrar); s.addEventListener('touchstart', cerrar, { passive: true });
-      setTimeout(cerrar, 2400);
+      setTimeout(cerrar, 4900);
     })();
   </script>
 </body>
