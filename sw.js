@@ -1,7 +1,8 @@
 /* Service worker: la app funciona sin conexión.
    Estrategia: primero red (siempre la versión más nueva) y, si no hay internet, la copia guardada.
    Si cambias archivos, sube el número de VERSION para renovar la caché. */
-const VERSION = 'pasapalabra-v20';
+const PREFIJO = 'pasapalabra-';
+const VERSION = PREFIJO + 'v21';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'preguntas.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
@@ -11,9 +12,10 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
+/* solo borra copias antiguas de ESTA app: en el mismo dominio viven otras */
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())
+    caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIJO) && k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())
   );
 });
 
@@ -24,6 +26,6 @@ self.addEventListener('fetch', e => {
     fetch(req).then(res => {
       if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
-    }).catch(() => caches.match(req).then(r => r || caches.match('index.html')))
+    }).catch(() => caches.open(VERSION).then(c => c.match(req).then(r => r || c.match('index.html'))))
   );
 });
