@@ -2,7 +2,7 @@
    Estrategia: primero red (siempre la versión más nueva) y, si no hay internet, la copia guardada.
    Si cambias archivos, sube el número de VERSION para renovar la caché. */
 const PREFIJO = 'pasapalabra-';
-const VERSION = PREFIJO + 'v21';
+const VERSION = PREFIJO + 'v22';
 const ASSETS = [
   './', 'index.html', 'style.css', 'app.js', 'preguntas.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
