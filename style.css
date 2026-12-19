@@ -393,3 +393,12 @@ select.txt { background-image: linear-gradient(45deg, transparent 50%, #5b3be0 5
 /* base de datos de preguntas */
 .brow { grid-template-columns: 9em 1fr 6.2em; margin-top: 8px; }
 .bniv { display: block; opacity: .7; font-size: .72rem; margin: 1px 0 0 2px; }
+
+/* ROSCO MÁS GRANDE Y MÁS VISIBLE: letras mayores, relieve más marcado y una banda clara bajo el aro */
+.letra { width: 10.6%; font-size: calc(var(--rs) * .058); border-width: 3px; text-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+  background: linear-gradient(160deg, #4f86ff, #1b3fc4); box-shadow: 0 3px 0 #0f1f6a, 0 5px 9px rgba(10, 20, 80, .35); }
+.rosco::before { content: ""; position: absolute; inset: .75%; border-radius: 50%; pointer-events: none;
+  border: calc(var(--rs) * .085) solid rgba(255, 255, 255, .6); box-shadow: 0 0 0 2px rgba(60, 90, 180, .2), inset 0 0 0 2px rgba(60, 90, 180, .2), 0 6px 18px rgba(40, 70, 150, .15); }
+/* más ancho útil para el rosco en vertical (que las letras de los lados no se corten) */
+.game { padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right)); }
+.stage { padding-left: 2px; padding-right: 2px; }

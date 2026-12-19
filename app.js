@@ -24,10 +24,10 @@
     set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
   };
   // temas del rosco: cole = cole y cultura general · dep = deportes · cine = cine y series · mus = música
-  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés · cuerpo = cuerpo y salud · geo = geografía · manga = manga y anime
+  // jue = videojuegos · mat = cálculo · ing = inglés · fra = francés · cuerpo = cuerpo y salud · geo = geografía · manga = manga y anime · nav = Navidad y Reyes Magos
   const TEMAS = [['cole', '📚', 'Cole y cultura'], ['dep', '⚽', 'Deportes'], ['cine', '🎬', 'Cine y series'], ['mus', '🎵', 'Música'],
     ['jue', '🎮', 'Videojuegos'], ['mat', '➗', 'Cálculo'], ['ing', '🇬🇧', 'Inglés'], ['fra', '🇫🇷', 'Francés'],
-    ['cuerpo', '🫀', 'Cuerpo y salud'], ['geo', '🌍', 'Geografía'], ['manga', '🎌', 'Manga y anime']];
+    ['cuerpo', '🫀', 'Cuerpo y salud'], ['geo', '🌍', 'Geografía'], ['manga', '🎌', 'Manga y anime'], ['nav', '🎄', 'Navidad y Reyes']];
   const TEMA_IDS = TEMAS.map(t => t[0]);
   const DEFAULTS = { names: ['Eva', 'Álvaro'], levels: [2, 1], time: 180, first: 'random', sound: true, voice: true,
     temas: [TEMA_IDS.filter(t => t !== 'manga'), TEMA_IDS.filter(t => t !== 'fra' && t !== 'cuerpo')] };
@@ -60,6 +60,11 @@
     const nuevos = [['cuerpo', 'geo'], ['geo', 'manga']];
     cfg.temas = cfg.temas.map((a, p) => TEMA_IDS.filter(x => a.includes(x) || (nuevos[p] || []).includes(x)));
     store.set('temasVer', 2); saveCfg();
+  }
+  // tema Navidad y Reyes (v3): se activa una sola vez para todos los jugadores; después cada uno lo cambia como quiera
+  if (store.get('temasVer', 0) < 3) {
+    cfg.temas = cfg.temas.map(a => TEMA_IDS.filter(x => a.includes(x) || x === 'nav'));
+    store.set('temasVer', 3); saveCfg();
   }
 
   /* ---------- utilidades ---------- */
@@ -267,8 +272,8 @@
     const root = document.documentElement;
     root.style.setProperty('--vh', vh / 100 + 'px');
     const land = vw > vh * 1.15;
-    let s = land ? Math.min(vh - 130, vw * 0.48 - 30) : Math.min(vw - 48, vh - 350);
-    s = Math.max(130, Math.min(s, 520));
+    let s = land ? Math.min(vh - 130, vw * 0.48 - 30) : Math.min(vw - 20, vh - 350);
+    s = Math.max(130, Math.min(s, 620));
     root.style.setProperty('--rs', s + 'px');
     document.body.classList.toggle('land', land);
   }

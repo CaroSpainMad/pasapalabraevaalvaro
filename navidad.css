@@ -144,8 +144,8 @@ html.nv .c2 { background: linear-gradient(#ffe27a, #f2a900); color: #4a2a00; } h
 html.nv .c4 { background: linear-gradient(#e0475a, #8e0f25); color: #fff; } html.nv .c5 { background: linear-gradient(#37b56e, #0d5e33); color: #fff; }
 html.nv .mini { border-color: #fff; }
 /* letras del juego: bolas de hielo azul (las de acierto/fallo no cambian) */
-html.nv .letra { background: linear-gradient(160deg, #6fb3ff, #2b6fd6); border-color: #e6f3ff; box-shadow: 0 2px 0 #174a99; }
-html.nv .letra.ok { background: linear-gradient(160deg, #5cf28a, #14a944); border-color: #d5ffe3; box-shadow: 0 2px 0 #0a6a2a; }
+html.nv .letra { background: linear-gradient(160deg, #4f86ff, #1b3fc4); border-color: #e6f3ff; box-shadow: 0 3px 0 #0f1f6a, 0 5px 9px rgba(10, 20, 80, .35); }
+html.nv .letra.ok { background: linear-gradient(160deg, #5cf28a, #14a944); border-color: #d5ffe3; box-shadow: 0 3px 0 #0a6a2a, 0 5px 9px rgba(10, 60, 30, .3); }
 html.nv .letra.ko { background: linear-gradient(160deg, #ff7d8a, #d4202f); border-color: #ffdadd; box-shadow: 0 2px 0 #7e0f19; }
 html.nv .letra.pass { background: linear-gradient(160deg, #c59cff, #7a3be0); border: 2px dashed #fff; box-shadow: 0 2px 0 #3a1a88; }
 html.nv .letra.cur, html.nv .letra.cur-busy { background: linear-gradient(#fff08a, #ffb703); box-shadow: none; }
