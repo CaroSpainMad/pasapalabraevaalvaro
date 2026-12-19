@@ -266,16 +266,32 @@
   }
 
   /* ---------- tamaño del rosco / altura útil (teclado) ---------- */
+  const KB_RESERVA = 262;   // alto que ocupan el resto de elementos del juego (modo compacto, con teclado)
+  let vhMax = 0, vwPrev = 0;
   function fit() {
     const vw = window.innerWidth;
     const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
     const root = document.documentElement;
     root.style.setProperty('--vh', vh / 100 + 'px');
     const land = vw > vh * 1.15;
-    let s = land ? Math.min(vh - 130, vw * 0.48 - 30) : Math.min(vw - 20, vh - 350);
+    // teclado abierto en vertical: la altura visible cae mucho respecto a la máxima vista con este ancho
+    if (vw !== vwPrev) { vwPrev = vw; vhMax = 0; }
+    if (!land) vhMax = Math.max(vhMax, vh);
+    const kb = !land && vhMax > 0 && vh < vhMax * 0.8;
+    let s = land ? Math.min(vh - 130, vw * 0.48 - 30) : Math.min(vw - 20, vh - (kb ? KB_RESERVA : 350));
     s = Math.max(130, Math.min(s, 620));
-    root.style.setProperty('--rs', s + 'px');
     document.body.classList.toggle('land', land);
+    document.body.classList.toggle('kb', kb);
+    if (kb) {   // el rosco ocupa justo el alto que sobra, según lo que mida la pregunta
+      const st = document.querySelector('.stage'), pa = document.querySelector('.stage .panel');
+      if (st && pa && !land) {
+        const cs = getComputedStyle(st);
+        const libre = st.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.rowGap) || 0) - pa.offsetHeight;
+        if (libre > 0) s = Math.min(vw - 20, libre);
+      }
+      s = Math.max(130, Math.min(s, 620));
+    }
+    root.style.setProperty('--rs', s + 'px');
   }
   window.addEventListener('resize', fit);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { fit(); if (cur === 'game') window.scrollTo(0, 0); });
@@ -706,6 +722,7 @@
     document.getElementById('qtag').textContent = tag;
     document.getElementById('qtext').textContent = it.q.q;
     document.getElementById('qcard').className = 'qcard';
+    fit();   // con el teclado abierto, el rosco se ajusta al alto de esta pregunta
     const ans = document.getElementById('ans');
     ans.value = ''; ans.readOnly = false;
     if (!T.paused) ans.focus({ preventScroll: true });
