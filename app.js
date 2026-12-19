@@ -749,7 +749,7 @@
       card.className = 'qcard good';
       document.getElementById('qtag').textContent = '¡Correcto! 🎉';
       document.getElementById('qtext').textContent = it.q.a;
-      later(() => { if (!T) return; clockResume(); nextLetter(); }, 800);
+      later(() => { if (!T) return; clockResume(); nextLetter(); }, 1200);   // el reloj sigue parado: no resta tiempo
     } else {
       sfx.ko();
       card.className = 'qcard bad';

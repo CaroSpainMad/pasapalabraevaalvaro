@@ -3,7 +3,7 @@
    Las peticiones saltan la caché HTTP de GitHub Pages (10 min) para que cada subida llegue enseguida.
    Si cambias archivos, sube el número de VERSION para renovar la caché. */
 const PREFIJO = 'pasapalabra-';
-const VERSION = PREFIJO + 'v29';
+const VERSION = PREFIJO + 'v30';
 const ASSETS = [
   './', 'index.html', 'style.css', 'navidad.css', 'navidad.js', 'fonts/pacifico.woff2', 'app.js', 'preguntas.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
