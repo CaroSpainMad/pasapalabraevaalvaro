@@ -14,6 +14,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="navidad.css">
 </head>
 <body>
   <div id="fiesta" aria-hidden="true"></div>
@@ -49,12 +50,13 @@
   </script>
   <script src="preguntas.js"></script>
   <script src="app.js"></script>
+  <script src="navidad.js"></script>
   <script>
     /* portada animada: ~5 s, se salta con un toque */
     (function () {
       var s = document.getElementById('splash'); if (!s) return;
       var ya = false;
-      function cerrar() { if (ya) return; ya = true; s.classList.add('out'); setTimeout(function () { s.remove(); }, 550); }
+      function cerrar() { if (ya) return; ya = true; s.classList.add('out'); setTimeout(function () { s.remove(); }, 550); try { if (window.PP_SPLASH_FIN) window.PP_SPLASH_FIN(); } catch (e3) { /* nada */ } }
       try {
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { s.remove(); return; }
         var rnd = Math.random, W = Math.max(window.innerWidth, window.innerHeight), k, e;
@@ -91,7 +93,7 @@
         }
       } catch (err) { /* si algo falla, el telón se oculta sin más */ }
       s.addEventListener('click', cerrar); s.addEventListener('touchstart', cerrar, { passive: true });
-      setTimeout(cerrar, 4900);
+      setTimeout(cerrar, window.PP_SPLASH_MS || 4900);
     })();
   </script>
 </body>
